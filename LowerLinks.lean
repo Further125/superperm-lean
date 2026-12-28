@@ -1,5 +1,6 @@
 import AlmanacDefs
 import Superperm.SmallN.AlmanacLinks
+import Superperm.Asymptotic.HalfarKernel
 
 /-!
 # Top-level Linking Module for Superpermutation Almanac Submissions
@@ -25,5 +26,19 @@ theorem fourchan_bound :
     Almanac.LowerBoundFrom 2
       (.sub (.add (.add (.add (.fact 0) (.fact 1)) (.fact 2)) (.var)) (.const 3)) :=
   Superperm.SmallN.AlmanacLinks.fourchan_bound
+
+/-- Unconditional Halfar `#9` lower bound for all `n ≥ 7` (pure kernel proof). -/
+theorem lower_bound_from_7_halfar_B :
+    Almanac.LowerBoundFrom 7
+      (.add
+        (.sub (.add (.add (.add (.fact 0) (.fact 1)) (.fact 2)) .var) (.const 3))
+        (.div
+          (.mul (.const 2) (.sub (.fact 2) (.sub .var (.const 2))))
+          (.add (.sub (.pow 2) (.mul (.const 4) .var)) (.const 1)))) :=
+  Superperm.Asymptotic.HalfarKernel.lower_bound_from_7_halfar_B
+
+/-- Unconditional asymptotic lower bound `c_4 ≥ 2` at the `(n - 4)!` scale (pure kernel proof). -/
+theorem asymptotic_lower_c4_2 : Almanac.AsymptoticLowerAt 4 2 :=
+  Superperm.Asymptotic.HalfarKernel.asymptotic_lower_c4_2
 
 end LowerLinks

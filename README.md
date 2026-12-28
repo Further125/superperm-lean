@@ -31,9 +31,20 @@ Superperm/
     AlmanacLinks.lean    Bridge from Almanac.IsSuperpermutation / Almanac.fact to Superperm.*
   Saddle/
     SaddlePlane.lean     Original (f, g₃, w ≤ 4) zero-gap saddle theorem & Channel (i) closure
+    ThreeColorSaddle.lean  3-color saddle structure theorem
+    S6ConceptualClosure.lean  Conceptual closure for `S(6)`
   Parametric/
     TropicalDual.lean    Zero-Mathlib tropical-dual seam automaton machinery
     ParametricMod21.lean Zero-Mathlib parametric mod-21 lower bounds (n = 21q+10, 21q+13)
+  Asymptotic/
+    HalfarKernel.lean    Unconditional Halfar #9 (`n ≥ 7`) & `c₄ ≥ 2` in canonical `Almanac` form
+    SandwichedCapacity.lean  Clean-room zero-slack-loss sandwiched `Theorem C` capacity bridge
+    ClosedFormLower.lean Minimal `Almanac.Expr` ASTs (`53..69` nodes), universal `ConditionsC`,
+                         sandwiched bridges, strict dominance & `c₆ = 13 > 10` gain over `#9`
+    HighOrderDual.lean   Zero-Mathlib `R16-A / Dual Theorem G` (`Vm = 16, FVS = 1, Δspan = 0`),
+                         `B_univ_r16` tightened spans, leading-term gains & `n = 15..24` table
+  Tropical/
+    W4BoundaryTheorem.lean  All-`n` Architecture A/B `W4` boundary theorem (zero Mathlib)
   BridgeCore.lean        Upstream Pantone ↔ Hunter-Raudvere bridge core (Apache-2.0)
   Bridge.lean            Upstream Pantone ↔ Hunter-Raudvere bridge (Apache-2.0)
 
@@ -49,10 +60,11 @@ scripts/
 
 ### `main` vs `submit/<slug>` Workflow
 
-- **`main`** holds the full theorem catalog, documentation, and internal modules. Its `AlmanacSolution.lean` exports the three pure-kernel canonical template theorems (`lower_five`, `houston_plus_one`, `fourchan_bound`).
+- **`main`** holds the full theorem catalog (201 Lean modules), documentation, and internal modules. Its `AlmanacSolution.lean` exports the five unconditional pure-kernel canonical template theorems (`lower_five`, `houston_plus_one`, `fourchan_bound`, `lower_bound_from_7_halfar_B`, `asymptotic_lower_c4_2`).
 - **`submit/<slug>`** branches are cut cleanly from `main` via `scripts/make_submit_branch.py` so each submission to `https://superpermutations.com/lean/submit` contains only the exact batch of theorems intended for review (at most 24 wrappers, strict plain `/lean.txt` grammar).
   - `submit/kernel-upgrades-n5-houston`: `lower_five` (`#10`) and `houston_plus_one` (`#4`)
   - `submit/kernel-upgrades-all3`: `lower_five` (`#10`), `houston_plus_one` (`#4`), and `fourchan_bound` (`#3`)
+  - `submit/asymptotic-halfar-c4-and-r16`: `lower_bound_from_7_halfar_B` (`#9`) and `asymptotic_lower_c4_2` (`c_4 ≥ 2`)
 
 ## Theorem Catalog
 
@@ -63,6 +75,8 @@ scripts/
 | `lower_five` | `#10` (`n = 5`) | `Almanac.LowerBoundAt 5 153` | `Superperm.SmallN.HoustonPlus1` | `#10` is `check_level = none`; note `#7` (Kisic, `kernel`) already covers `S(5) ≥ 153` |
 | `houston_plus_one` | `#4` (`n ≥ 5`) | `Almanac.LowerBoundFrom 5 (.sub (.add (.add (.add (.fact 0) (.fact 1)) (.fact 2)) (.var)) (.const 2))` | `Superperm.SmallN.HoustonPlus1` | `#4` is `check_level = none`; note `#7` (Kisic, `kernel`) dominates for `n ≥ 6` and `c₄` |
 | `fourchan_bound` | `#3` (`n ≥ 2`) | `Almanac.LowerBoundFrom 2 (.sub (.add (.add (.add (.fact 0) (.fact 1)) (.fact 2)) (.var)) (.const 3))` | `Superperm.Common.FourChanLB` | `#3` is `check_level = none`; `n = 3, 4` have no `kernel` entry (`#6`/`#55` are `reviewed`) |
+| `lower_bound_from_7_halfar_B` | `#9` (`n ≥ 7`) | `Almanac.LowerBoundFrom 7 expr_halfar_B` (inlined AST) | `Superperm.Asymptotic.HalfarKernel` | Unconditional pure-kernel proof of Halfar's bound for all `n ≥ 7` |
+| `asymptotic_lower_c4_2` | `c₄` (`(n-4)!` scale) | `Almanac.AsymptoticLowerAt 4 2` | `Superperm.Asymptotic.HalfarKernel` | Unconditional pure-kernel proof of `c₄ ≥ 2` |
 
 > **Note on `NO_IMPROVEMENT` eligibility**: Under `/lean.txt`, the Almanac judges submissions per target (`n3..n14, c3, c4`), not per historical bound ID. Because `#7` (Kisic's bound, `check_level = kernel`) already proves `S(5) ≥ 153` and strictly stronger bounds for `n ≥ 6` and `c₄ = 2`, and `#6`/`#55` (`check_level = reviewed`, non-`native_decide`) already cover `S(3) ≥ 9` and `S(4) ≥ 33`, the live Almanac preview should always be checked before submitting; `lower_three` and `lower_four` are intentionally kept in `Superperm/SmallN/AlmanacLinks.lean` only and not exported in `AlmanacSolution.lean`.
 
@@ -77,6 +91,10 @@ scripts/
 | `Superperm/Saddle/SaddlePlane.lean` | `f`-orbit/`g₃`-orbit theory, `w3_forbit_disjoint_forces_sig3`, zero-gap saddle closure | Yes |
 | `Superperm/Parametric/TropicalDual.lean` | Pure Lean 4 tropical-dual seam-automaton potential checker | No (core Lean) |
 | `Superperm/Parametric/ParametricMod21.lean` | Theorem 4 (42 symbolic classes), Theorems 1 & 2 (`n = 21q+13`, `21q+10`, all `q ≥ 1`), concrete `n = 31, 34, 52, 55` bounds beating Jung `#55` | No (core Lean) |
+| `Superperm/Asymptotic/HalfarKernel.lean` | Unconditional Halfar `#9` (`n ≥ 7`), `c₄ ≥ 2`, concrete `n = 7..14` bounds in `Almanac` form | Yes |
+| `Superperm/Asymptotic/SandwichedCapacity.lean` | Clean-room zero-slack-loss sandwiched `Theorem C` capacity bridge (`almanac_length_ge_boundC_sandwiched`) | Yes |
+| `Superperm/Asymptotic/ClosedFormLower.lean` | Exact `r16_d09` `Almanac.Expr` ASTs (`53..69` nodes), universal `ConditionsC` for all branches, `SandwichedHStatement`-parameterized `Almanac` bridges, universal strict dominance & exact `c₆ = 13 > 10` gain over `#9` | Yes |
+| `Superperm/Asymptotic/HighOrderDual.lean` | `R16-A / Dual Theorem G` (16 explicit polynomial potentials, tight transitions, zero-slack critical cycle via `TropicalDual`, 6 escape margins), exact leading-term gains (`+(59049/49)(n-13)!`, `+(2187/14)(n-11)!`, `+(567/40)(n-10)!`, `+(147/32)(n-9)!`, `+(343/256)(n-10)!`), `B_univ_r16` tightened spans, and `n = 15..24` dominance table vs `#65` and `#9` (symbolic dual/rational level; does not formalize the full 351-edge automaton extraction from `IsSuperpermutation`) | No (core Lean) |
 
 ## Local Verification
 

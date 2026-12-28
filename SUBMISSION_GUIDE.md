@@ -52,7 +52,7 @@ git push -u origin main
 git push -u origin submit/kernel-upgrades-n5-houston
 ```
 
-(If pushing a different batch, replace `submit/kernel-upgrades-n5-houston` with your target branch, e.g. `submit/kernel-upgrades-all3`.)
+(If pushing a different batch, replace `submit/kernel-upgrades-n5-houston` with your target branch, e.g. `submit/kernel-upgrades-all3` or `submit/asymptotic-halfar-c4-and-r16`.)
 
 > **Do not force-push or edit a submitted commit** after starting a submission. If you need a change, push a new commit or new branch and preview again.
 
