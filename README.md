@@ -1,0 +1,102 @@
+# superperm-lean
+
+Lean 4.35.0 formalizations of superpermutation lower bounds, exact small-`n` certificates, saddle-plane structural theorems, and parametric `n ≡ 10, 13 (mod 21)` tropical-dual lower bounds, packaged for the [Superpermutation Almanac](https://superpermutations.com/lean.txt).
+
+> **中文简介**：`superperm-lean` 是基于 Lean 4.35.0 的超排列下界形式化仓库，整合了零 `sorry`、零 `native_decide`、零自定义公理（仅 `{propext, Classical.choice, Quot.sound}`）的原创纯内核证明（4chan 下界、Houston `4chan + 1`、`S(5) ≥ 153`、`(f, g₃, w ≤ 4)` 鞍面闭环、模 21 参数化热带对偶下界）以及兼容许可证的上游基础库。仓库遵循 `main` 开发 + `submit/<slug>` 隔离提交分支工作流。
+
+## Toolchain & Pins
+
+| Component | Exact Pin |
+| --- | --- |
+| Lean toolchain | `leanprover/lean4:v4.35.0` |
+| Mathlib | `https://github.com/leanprover-community/mathlib4` @ `56a005855ea17e0b0958f73ec801ae140b0a1679` |
+| `AlmanacDefs.lean` SHA-256 | `646a275b577134b5484b3f71b3b0e7c69d5322faabd8766cfe7a79d1e5495cab` |
+| Allowed axioms | `{propext, Classical.choice, Quot.sound}` |
+| Build system | Declarative `lakefile.toml` (no external code, no binaries) |
+
+## Repository Structure
+
+```text
+AlmanacDefs.lean         Almanac definitions (judge-overwritten)
+AlmanacStatement.lean    Almanac placeholder (judge-overwritten)
+AlmanacChallenge.lean    Almanac placeholder (judge-overwritten)
+AlmanacSolution.lean     Plain-grammar entry file for AlmanacSubmission
+LowerLinks.lean          Top-level linking lemmas re-exporting Almanac-typed theorems
+
+Superperm/
+  Common/                Original pure-kernel superpermutation core, 4chan bound,
+                         kernel-verified witnesses S(1)..S(5), deletion & escape identities
+  SmallN/
+    HoustonPlus1.lean    Original pure-kernel Houston 4chan + 1 (n ≥ 5) & exact S(5) = 153
+    AlmanacLinks.lean    Bridge from Almanac.IsSuperpermutation / Almanac.fact to Superperm.*
+  Saddle/
+    SaddlePlane.lean     Original (f, g₃, w ≤ 4) zero-gap saddle theorem & Channel (i) closure
+  Parametric/
+    TropicalDual.lean    Zero-Mathlib tropical-dual seam automaton machinery
+    ParametricMod21.lean Zero-Mathlib parametric mod-21 lower bounds (n = 21q+10, 21q+13)
+  BridgeCore.lean        Upstream Pantone ↔ Hunter-Raudvere bridge core (Apache-2.0)
+  Bridge.lean            Upstream Pantone ↔ Hunter-Raudvere bridge (Apache-2.0)
+
+Challenge.lean           Upstream Pantone upper-bound challenge defs (Apache-2.0)
+Hunter/                  Upstream Hunter-Raudvere formalization (75 files, Apache-2.0)
+PreimageChain/           Upstream Xiaolong Liu preimage-chain library (75 files, CC BY 4.0)
+LowerBounds/             Upstream Jakub Halfar lower-bound library (21 files, Apache-2.0)
+
+scripts/
+  verify_repo.py         Linter, parallel DAG compiler, and #print axioms auditor
+  make_submit_branch.py  Creates minimal submit/<slug> branches from main
+```
+
+### `main` vs `submit/<slug>` Workflow
+
+- **`main`** holds the full theorem catalog, documentation, and internal modules. Its `AlmanacSolution.lean` exports the three pure-kernel canonical template theorems (`lower_five`, `houston_plus_one`, `fourchan_bound`).
+- **`submit/<slug>`** branches are cut cleanly from `main` via `scripts/make_submit_branch.py` so each submission to `https://superpermutations.com/lean/submit` contains only the exact batch of theorems intended for review (at most 24 wrappers, strict plain `/lean.txt` grammar).
+  - `submit/kernel-upgrades-n5-houston`: `lower_five` (`#10`) and `houston_plus_one` (`#4`)
+  - `submit/kernel-upgrades-all3`: `lower_five` (`#10`), `houston_plus_one` (`#4`), and `fourchan_bound` (`#3`)
+
+## Theorem Catalog
+
+### Exported in `AlmanacSolution.lean` (Canonical Templates)
+
+| Wrapper Name | Almanac Target | Statement | Proof Module | Status in Almanac `api_bounds.json` |
+| --- | --- | --- | --- | --- |
+| `lower_five` | `#10` (`n = 5`) | `Almanac.LowerBoundAt 5 153` | `Superperm.SmallN.HoustonPlus1` | `#10` is `check_level = none`; note `#7` (Kisic, `kernel`) already covers `S(5) ≥ 153` |
+| `houston_plus_one` | `#4` (`n ≥ 5`) | `Almanac.LowerBoundFrom 5 (.sub (.add (.add (.add (.fact 0) (.fact 1)) (.fact 2)) (.var)) (.const 2))` | `Superperm.SmallN.HoustonPlus1` | `#4` is `check_level = none`; note `#7` (Kisic, `kernel`) dominates for `n ≥ 6` and `c₄` |
+| `fourchan_bound` | `#3` (`n ≥ 2`) | `Almanac.LowerBoundFrom 2 (.sub (.add (.add (.add (.fact 0) (.fact 1)) (.fact 2)) (.var)) (.const 3))` | `Superperm.Common.FourChanLB` | `#3` is `check_level = none`; `n = 3, 4` have no `kernel` entry (`#6`/`#55` are `reviewed`) |
+
+> **Note on `NO_IMPROVEMENT` eligibility**: Under `/lean.txt`, the Almanac judges submissions per target (`n3..n14, c3, c4`), not per historical bound ID. Because `#7` (Kisic's bound, `check_level = kernel`) already proves `S(5) ≥ 153` and strictly stronger bounds for `n ≥ 6` and `c₄ = 2`, and `#6`/`#55` (`check_level = reviewed`, non-`native_decide`) already cover `S(3) ≥ 9` and `S(4) ≥ 33`, the live Almanac preview should always be checked before submitting; `lower_three` and `lower_four` are intentionally kept in `Superperm/SmallN/AlmanacLinks.lean` only and not exported in `AlmanacSolution.lean`.
+
+### Additional Original Pure-Kernel Modules (Internal Library)
+
+| Module | Key Results | Mathlib? |
+| --- | --- | --- |
+| `Superperm/Common/Cert5.lean` | Kernel-checked optimal superpermutations for `n = 4` (length 33) and `n = 5` (length 153) | No (core Lean) |
+| `Superperm/Common/SuperpermCore.lean` | `IsSuperperm`, trivial LB `n! + (n-1)`, sound positional & scan checkers, `cert_n1_1`..`cert_n5_153` | Yes |
+| `Superperm/Common/FourChanLB.lean` | `lb_4chan_universal` (`n ≥ 2`), `exact_small_values_n1_to_n4` | Yes |
+| `Superperm/SmallN/HoustonPlus1.lean` | `houston_universal_plus1` (`n ≥ 5`), `exact_lb_n5`, `exact_S5_eq_153`, `exact_small_values_n1_to_n5` | Yes |
+| `Superperm/Saddle/SaddlePlane.lean` | `f`-orbit/`g₃`-orbit theory, `w3_forbit_disjoint_forces_sig3`, zero-gap saddle closure | Yes |
+| `Superperm/Parametric/TropicalDual.lean` | Pure Lean 4 tropical-dual seam-automaton potential checker | No (core Lean) |
+| `Superperm/Parametric/ParametricMod21.lean` | Theorem 4 (42 symbolic classes), Theorems 1 & 2 (`n = 21q+13`, `21q+10`, all `q ≥ 1`), concrete `n = 31, 34, 52, 55` bounds beating Jung `#55` | No (core Lean) |
+
+## Local Verification
+
+```powershell
+# Using Lake (standard environment):
+lake build AlmanacSolution
+
+# Using scripts/verify_repo.py (direct lean.exe DAG builder + linter + axiom auditor):
+python scripts/verify_repo.py --repo . --upstream-cache "$env:TEMP\superperm_lean_upstream_cache" --out-dir "$env:TEMP\superperm_lean_batch1_out" --jobs 4
+```
+
+All `.lean` files are checked for UTF-8 (no BOM), zero `\x0c`, `<= 10,000` lines, zero `sorry` / `native_decide` / `admit` / `unsafe` / `implemented_by` / `extern`, and `#print axioms ⊆ {propext, Classical.choice, Quot.sound}`.
+
+## License & Upstream Attribution
+
+Original code in `Superperm/Common/`, `Superperm/SmallN/`, `Superperm/Saddle/`, `Superperm/Parametric/`, `LowerLinks.lean`, and `AlmanacSolution.lean` is licensed under **Apache-2.0** (see [LICENSE](LICENSE)).
+
+Vendored upstream files (see [NOTICE](NOTICE) and [SOURCES.tsv](SOURCES.tsv) for exact commit SHAs, original paths, and SHA-256 digests):
+
+- **Jay Pantone** — `superperm-upper-43-80` (`c8fb7ffdd69be1375580710ae11b47a295b1f0f6`), Apache-2.0: `Challenge.lean`
+- **urdvr** — `superpermutations-hunter` (`d45222190031d162feb1f6f3cf5fe2d11fab726d`), Apache-2.0: `Hunter/*.lean`
+- **Haruhiyuki (Xiaolong Liu)** — `superpermutations-preimage-chain-lower-bounds` (`8474c74a15fa59b8ce55bcf6bceaaa23b9a3dca8`), CC BY 4.0: `PreimageChain/*.lean`
+- **Jakub Halfar (`jhalfar`)** — `superpermutations` (`64ab6a783731744882bc1886124faaf370fa9223`), Apache-2.0: `Superperm/BridgeCore.lean`, `Superperm/Bridge.lean`, `LowerBounds/*.lean`
