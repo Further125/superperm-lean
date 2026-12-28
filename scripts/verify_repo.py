@@ -474,6 +474,40 @@ def write_setup_json(path: Path, mod_name: str, extra_import_arts: dict[str, lis
     path.write_text(json.dumps(setup), encoding="utf-8", newline="\n")
 
 
+def collect_import_arts(
+    mod: str,
+    deps: dict[str, list[str]],
+    modules: dict[str, Path],
+    out_dir: Path,
+    upstream_cache: Path | None,
+    base_arts: dict[str, list[str]] | None,
+) -> dict[str, list[str]]:
+    """Build importArts mapping for a module: include base extra Mathlib arts plus any
+    transitive local dependency whose .olean lives in upstream_cache (not out_dir), avoiding
+    Lean 4.35.0's split-directory lookup failure when both dirs contain the same top-level lib.
+    """
+    arts: dict[str, list[str]] = dict(base_arts) if base_arts else {}
+    if upstream_cache is None:
+        return arts
+    seen: set[str] = set()
+    stack = list(deps.get(mod, []))
+    while stack:
+        d = stack.pop()
+        if d in seen:
+            continue
+        seen.add(d)
+        if d in modules:
+            rel = Path(*d.split(".")).with_suffix(".olean")
+            if not (out_dir / rel).is_file():
+                up = upstream_cache / rel
+                if up.is_file():
+                    arts[d] = [str(up)]
+            for dd in deps.get(d, []):
+                if dd in modules and dd not in seen:
+                    stack.append(dd)
+    return arts
+
+
 def compile_dag(
     repo_root: Path,
     target_mods: list[str],
@@ -551,9 +585,10 @@ def compile_dag(
         out_olean = out_dir / Path(*m.split(".")).with_suffix(".olean")
         out_olean.parent.mkdir(parents=True, exist_ok=True)
         cmd = [lean_exe, *extra_args]
-        if use_setup and setup_dir is not None and extra_import_arts is not None:
+        mod_arts = collect_import_arts(m, deps, modules, out_dir, upstream_cache, extra_import_arts)
+        if mod_arts and setup_dir is not None:
             setup_file = setup_dir / f"{m}.setup.json"
-            write_setup_json(setup_file, m, extra_import_arts)
+            write_setup_json(setup_file, m, mod_arts)
             cmd.append(f"--setup={setup_file}")
         cmd.extend(["-o", str(out_olean), str(src)])
         proc = subprocess.run(
@@ -577,7 +612,7 @@ def compile_dag(
         return (m, True, False, "", out_olean.stat().st_mtime)
 
     with tempfile.TemporaryDirectory(prefix="superperm_setup_") as setup_td:
-        setup_dir = Path(setup_td) if use_setup else None
+        setup_dir = Path(setup_td) if (use_setup or upstream_cache is not None) else None
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
             in_flight: dict[concurrent.futures.Future, str] = {}
             while ready or in_flight:
@@ -685,8 +720,10 @@ def audit_axioms(
         if proc.returncode != 0:
             errors.append(f"AXIOMS_CMD_FAILED (rc={proc.returncode}):\n{out}")
             return False, errors
+        # Join wrapped Lean `#print axioms` lines before parsing.
+        flat = re.sub(r",\s*\n\s*", ", ", out)
         found = 0
-        for line in out.splitlines():
+        for line in flat.splitlines():
             m = re.match(r"^'([^']+)' depends on axioms:\s*\[([^\]]*)\]", line.strip())
             if m:
                 found += 1
@@ -806,7 +843,12 @@ def main() -> int:
     if not args.skip_axioms:
         ax_mod = args.axioms_module
         ax_names = find_module_theorems_for_axioms(repo_root, ax_mod)
-        ax_ok, ax_errs = audit_axioms(repo_root, ax_mod, ax_names, args.lean, lean_path, extra_import_arts)
+        audit_deps = dict(deps)
+        audit_deps["AuditAxioms"] = [ax_mod]
+        audit_arts = collect_import_arts(
+            "AuditAxioms", audit_deps, modules, out_dir, upstream_cache, extra_import_arts
+        )
+        ax_ok, ax_errs = audit_axioms(repo_root, ax_mod, ax_names, args.lean, lean_path, audit_arts)
         if not ax_ok:
             print("AXIOM AUDIT FAILED:")
             for e in ax_errs:
