@@ -1,0 +1,56 @@
+Superperm-Lean
+==============
+
+This repository contains original formalizations under the Apache License, Version 2.0,
+together with vendored Lean 4 source files from the following permissively licensed
+upstream repositories (see SOURCES.tsv for exact commit SHAs, original paths, and SHA-256 hashes):
+
+1. Jay Pantone — superperm-upper-43-80 (Apache-2.0)
+   https://github.com/jaypantone/superperm-upper-43-80 @ c8fb7ffdd69be1375580710ae11b47a295b1f0f6
+   Files: Challenge.lean
+
+2. urdvr — superpermutations-hunter (Apache-2.0)
+   https://github.com/urdvr/superpermutations-hunter @ d45222190031d162feb1f6f3cf5fe2d11fab726d
+   Files: Hunter/*.lean (75 files)
+   Mathematical result: Hunter-Raudvere lower bound formalization.
+
+3. Haruhiyuki (Xiaolong Liu) — superpermutations-preimage-chain-lower-bounds (CC BY 4.0)
+   https://github.com/Haruhiyuki/superpermutations-preimage-chain-lower-bounds @ 8474c74a15fa59b8ce55bcf6bceaaa23b9a3dca8
+   Files: PreimageChain/*.lean (75 files)
+   License: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
+
+4. Jakub Halfar (jhalfar) — superpermutations (Apache-2.0)
+   https://github.com/jhalfar/superpermutations @ 64ab6a783731744882bc1886124faaf370fa9223
+   Files: Superperm/BridgeCore.lean, Superperm/Bridge.lean, LowerBounds/*.lean (21 files)
+
+Mathematical references (cited results only; no source code copied):
+- Stefan Djokovic, Superpermutation Almanac bound b/62.
+- Bucciotti, Superpermutation Almanac bounds b/69 and b/70.
+
+Local Modifications
+-------------------
+Any Lean 4.35.0 compatibility edits to vendored files are marked with a header comment
+at the top of the modified file and summarized below. No theorem statements or mathematical
+definitions were changed.
+
+Apache-2.0 (`Hunter/*`, urdvr/superpermutations-hunter):
+- Hunter/Words.lean: replaced monolithic `import Mathlib` with granular `Mathlib.*` imports
+  (including `Mathlib.Algebra.Order.Floor.Div`, `Mathlib.Data.List.Infix`,
+  `Mathlib.Data.Fintype.Perm`, `Mathlib.Order.Bounds.Basic`,
+  `Mathlib.Order.ConditionallyCompleteLattice.Basic`, `Mathlib.Algebra.Order.Field.Basic`).
+- Hunter/ProofsExitless.lean: replaced removed `List.getD_eq_getElem` with
+  `List.getD_eq_getElem?_getD` + `List.getElem?_eq_getElem`.
+- Hunter/ProofsWindow.lean: replaced removed `List.getD_eq_getElem` with
+  `List.getD_eq_getElem?_getD` + `List.getElem?_eq_getElem` + `Option.getD_some`.
+- Hunter/Refutations.lean: replaced removed `List.getD_eq_getElem` with
+  `List.getD_eq_getElem?_getD` + `List.getElem?_eq_getElem` + `rfl`.
+- Hunter/ProofsGreedy.lean: added explicit index-bound proof on `getElem_map` target.
+- Hunter/ProofsGreedy2.lean: added explicit index-bound proof on `getElem_map` target.
+
+CC BY 4.0 (`PreimageChain/*`, Haruhiyuki/superpermutations-preimage-chain-lower-bounds):
+- PreimageChain/ChainGraph.lean: replaced `simpa [heSource] using b.2` /
+  `simpa [heTarget] using a.2` with `rw [heSource]; exact b.2` / `rw [heTarget]; exact a.2`.
+- PreimageChain/ComponentGeometry.lean: replaced `congrArg Finset.card` + `ext` proof with
+  `Finset.card_bij` to avoid `DecidablePred` instance mismatch in `posBoundaryCount`.
+- PreimageChain/PortalCoordinates.lean: replaced `deriving Fintype` on `PortalOrientation`
+  with an explicit 6-element `instance : Fintype PortalOrientation`.

@@ -1,0 +1,12 @@
+.lake/
+build/
+*.olean
+*.ilean
+*.trace
+*.c
+*.o
+*.dll
+*.exe
+*.so
+__pycache__/
+*.pyc
