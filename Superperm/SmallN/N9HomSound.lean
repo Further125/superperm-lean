@@ -10,7 +10,6 @@ import Superperm.SmallN.N9HomData4
 import Superperm.SmallN.N9HomData5
 import Superperm.SmallN.N9HomData6
 import Superperm.SmallN.N9HomData7
-import Superperm.SmallN.N9CertSound
 
 /-!
 # Unified Pure-Kernel Soundness of the `n = 9` Witness-Tree Homomorphism (`r18_d02`, `ρ = 9/203`)
@@ -404,7 +403,7 @@ private theorem d1_ell15_sound :
   have hstk_eq : Nat.lor (Nat.shiftLeft 0 43) (Nat.lor idPerm36 (Nat.shiftLeft (15 * 6 - 1) 36)) = 6152378397200 := by decide +kernel
   have hlt_eq : bokType9 15 = 2 := by decide
   rw [hnu_eq, hstk_eq, hlt_eq, show 15 + 0 - 9 = 6 by decide]
-  refine TreeSound.mk 11 0 (by decide) ?_ ?_ ?_ ?_ ?_
+  refine TreeSound.mk 11 0 (by decide) (fun h => by omega) ?_ ?_ ?_ ?_ ?_
   · intro _
     refine ⟨by decide, ⟨0, by decide, 13, ?_, ?_⟩⟩
     · change 13 < Nat.shiftRight (stkEntry 6152378397200 0) 36; decide +kernel
@@ -530,7 +529,7 @@ private theorem d1_ell14_sound :
   have hstk_eq : Nat.lor (Nat.shiftLeft 0 43) (Nat.lor idPerm36 (Nat.shiftLeft (14 * 6 - 1) 36)) = 5740061536784 := by decide +kernel
   have hlt_eq : bokType9 14 = 2 := by decide
   rw [hnu_eq, hstk_eq, hlt_eq, show 14 + 0 - 9 = 5 by decide]
-  refine TreeSound.mk 11 0 (by decide) ?_ ?_ ?_ ?_ ?_
+  refine TreeSound.mk 11 0 (by decide) (fun h => by omega) ?_ ?_ ?_ ?_ ?_
   · intro _
     refine ⟨by decide, ⟨0, by decide, 7, ?_, ?_⟩⟩
     · change 7 < Nat.shiftRight (stkEntry 5740061536784 0) 36; decide +kernel
@@ -651,7 +650,7 @@ private theorem d1_ell13_sound :
   have hstk_eq : Nat.lor (Nat.shiftLeft 0 43) (Nat.lor idPerm36 (Nat.shiftLeft (13 * 6 - 1) 36)) = 5327744676368 := by decide +kernel
   have hlt_eq : bokType9 13 = 2 := by decide
   rw [hnu_eq, hstk_eq, hlt_eq, show 13 + 0 - 9 = 4 by decide]
-  refine TreeSound.mk 11 0 (by decide) ?_ ?_ ?_ ?_ ?_
+  refine TreeSound.mk 11 0 (by decide) (fun h => by omega) ?_ ?_ ?_ ?_ ?_
   · intro _
     refine ⟨by decide, ⟨0, by decide, 1, ?_, ?_⟩⟩
     · change 1 < Nat.shiftRight (stkEntry 5327744676368 0) 36; decide +kernel
@@ -767,7 +766,7 @@ private theorem d1_ell12_sound :
   have hstk_eq : Nat.lor (Nat.shiftLeft 0 43) (Nat.lor idPerm36 (Nat.shiftLeft (12 * 6 - 1) 36)) = 4915427815952 := by decide +kernel
   have hlt_eq : bokType9 12 = 1 := by decide
   rw [hnu_eq, hstk_eq, hlt_eq, show 12 + 0 - 9 = 3 by decide]
-  refine TreeSound.mk 11 5 (by decide) ?_ ?_ ?_ ?_ ?_
+  refine TreeSound.mk 11 5 (by decide) (fun h => by omega) ?_ ?_ ?_ ?_ ?_
   · intro _
     refine ⟨by decide, ⟨0, by decide, 0, ?_, ?_⟩⟩
     · change 0 < Nat.shiftRight (stkEntry 4915427815952 0) 36; decide +kernel
@@ -883,7 +882,7 @@ private theorem d1_ell11_sound :
   have hstk_eq : Nat.lor (Nat.shiftLeft 0 43) (Nat.lor idPerm36 (Nat.shiftLeft (11 * 6 - 1) 36)) = 4503110955536 := by decide +kernel
   have hlt_eq : bokType9 11 = 0 := by decide
   rw [hnu_eq, hstk_eq, hlt_eq, show 11 + 0 - 9 = 2 by decide]
-  refine TreeSound.mk 14 6 (by decide) ?_ ?_ ?_ ?_ ?_
+  refine TreeSound.mk 14 6 (by decide) (fun h => by omega) ?_ ?_ ?_ ?_ ?_
   · intro hlt; omega
   · intro ell h1 h2 hnb
     have hcases : ell = 1 ∨ ell = 2 ∨ ell = 3 ∨ ell = 4 ∨ ell = 5 ∨ ell = 6 ∨ ell = 7 ∨ ell = 8 ∨ ell = 9 ∨ ell = 10 ∨ ell = 11 ∨ ell = 12 ∨ ell = 13 ∨ ell = 14 := by omega
@@ -997,7 +996,7 @@ private theorem d1_ell10_sound :
   have hstk_eq : Nat.lor (Nat.shiftLeft 0 43) (Nat.lor idPerm36 (Nat.shiftLeft (10 * 6 - 1) 36)) = 4090794095120 := by decide +kernel
   have hlt_eq : bokType9 10 = 0 := by decide
   rw [hnu_eq, hstk_eq, hlt_eq, show 10 + 0 - 9 = 1 by decide]
-  refine TreeSound.mk 14 6 (by decide) ?_ ?_ ?_ ?_ ?_
+  refine TreeSound.mk 14 6 (by decide) (fun h => by omega) ?_ ?_ ?_ ?_ ?_
   · intro hlt; omega
   · intro ell h1 h2 hnb
     have hcases : ell = 1 ∨ ell = 2 ∨ ell = 3 ∨ ell = 4 ∨ ell = 5 ∨ ell = 6 ∨ ell = 7 ∨ ell = 8 ∨ ell = 9 ∨ ell = 10 ∨ ell = 11 ∨ ell = 12 ∨ ell = 13 ∨ ell = 14 := by omega
@@ -1100,7 +1099,7 @@ private theorem d1_ell10_sound :
 
 /-- **Exact `ROOT-H` Witness-Tree Soundness** (`759,697` pure-kernel verified nodes). -/
 theorem rootH_tree_sound : TreeSound idPerm36 0 0 0 0 15 := by
-  refine TreeSound.mk 15 6 (by decide) (fun h => by omega) ?_ ?_ ?_ ?_
+  refine TreeSound.mk 15 6 (by decide) (fun h => by omega) (fun h => by omega) ?_ ?_ ?_ ?_
   · intro ell h1 h2 _; omega
   · intro ell h1 h2 _ _ hgt
     have hcases : ell = 10 ∨ ell = 11 ∨ ell = 12 ∨ ell = 13 ∨ ell = 14 ∨ ell = 15 := by omega
@@ -1125,6 +1124,7 @@ def pushRows (nu : List Nat) (lim : Nat) (H : List RowKey9) : List RowKey9 :=
 inductive MacroTreeSound : List Nat → List RowKey9 → Nat → Nat → Nat → Prop where
   | mk {nu : List Nat} {H : List RowKey9} {lt s maxA : Nat} (ckLim cjLim : Nat) :
     cjLim ≤ 6 →
+    (13 ≤ s → 6 * ckLim + cjLim ≤ 6 * (26 - s)) →
     (ckLim < maxA → cjLim < 6 ∧
       rowKey9 (compose9 nu (gPow9 ckLim)) (rowTmpl9.getD cjLim []) ∈ H) →
     (∀ ell, 1 ≤ ell → ell ≤ maxA → bokStep9 lt ell ≠ none →
@@ -1232,7 +1232,7 @@ theorem treeSound_implies_macroTreeSound {nu stk depth lt s maxA : Nat}
             (rowTmpl9.getD (idx % 6) []) ∈ H) →
       MacroTreeSound (compose9 nu0 (unpack9 nu)) H lt s maxA := by
   induction hts with
-  | @mk nu stk depth lt s maxA ckLim cjLim hcj_le hcoll hpos_arith hpos_rec hneg_arith hneg_rec ihp ihn =>
+  | @mk nu stk depth lt s maxA ckLim cjLim hcj_le hq3 hcoll hpos_arith hpos_rec hneg_arith hneg_rec ihp ihn =>
     intro nu0 H hnu0 hnu hnu_lt hstk hmaxA hH
     have hlift_stk :
         ∀ {nuLim : Nat} (hlim : nuLim ≤ 89) (H' : List RowKey9),
@@ -1271,7 +1271,7 @@ theorem treeSound_implies_macroTreeSound {nu stk depth lt s maxA : Nat}
         rw [stkEntry_push_succ stk nu nuLim j hnu_lt (by omega)]
         intro idx hidx
         exact hHold _ (hH j (Nat.lt_of_succ_lt_succ hi) idx hidx)
-    refine MacroTreeSound.mk ckLim cjLim hcj_le ?_ hpos_arith ?_ hneg_arith ?_
+    refine MacroTreeSound.mk ckLim cjLim hcj_le hq3 ?_ hpos_arith ?_ hneg_arith ?_
     · intro hck
       obtain ⟨hcj, i, hi, idx, hidx, heq⟩ := hcoll hck
       refine ⟨hcj, ?_⟩
@@ -1324,8 +1324,8 @@ private theorem macroTreeSound_mono_H {nu : List Nat} {H H' : List RowKey9} {lt 
     (h : MacroTreeSound nu H lt s maxA) (hsubH : ∀ rk ∈ H, rk ∈ H') :
     MacroTreeSound nu H' lt s maxA := by
   induction h generalizing H' with
-  | mk ckLim cjLim hcj_le hcoll hpos_arith hpos_rec hneg_arith hneg_rec ihp ihn =>
-    exact MacroTreeSound.mk ckLim cjLim hcj_le
+  | mk ckLim cjLim hcj_le hq3 hcoll hpos_arith hpos_rec hneg_arith hneg_rec ihp ihn =>
+    exact MacroTreeSound.mk ckLim cjLim hcj_le hq3
       (fun hlt => let ⟨hcj, hm⟩ := hcoll hlt; ⟨hcj, hsubH _ hm⟩)
       hpos_arith
       (fun ell h1 h2 hnb hpc hgt => ihp ell h1 h2 hnb hpc hgt (fun rk mrk => by
@@ -1342,8 +1342,8 @@ theorem macroTreeSound_mono {nu : List Nat} {H H' : List RowKey9} {lt' s maxA' :
     (hmax : maxA' ≤ 15) :
     MacroTreeSound nu H' lt' s maxA' := by
   cases h with
-  | mk ckLim cjLim hcj_le hcoll hpos_arith hpos_rec hneg_arith hneg_rec =>
-    refine MacroTreeSound.mk ckLim cjLim hcj_le ?_ ?_ ?_ ?_ ?_
+  | mk ckLim cjLim hcj_le hq3 hcoll hpos_arith hpos_rec hneg_arith hneg_rec =>
+    refine MacroTreeSound.mk ckLim cjLim hcj_le hq3 ?_ ?_ ?_ ?_ ?_
     · intro hlt
       have ⟨hcj, hm⟩ := hcoll (Nat.lt_of_lt_of_le hlt hmax)
       exact ⟨hcj, hsubH _ hm⟩

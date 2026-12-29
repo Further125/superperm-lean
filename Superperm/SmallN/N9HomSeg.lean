@@ -61,12 +61,14 @@ def stepCheck : Nat → Nat → Nat → List Nat → List Frame → List Frame �
     let ck := Nat.land w 15
     let lo := if Nat.ble 9 f.s then 1 else Nat.sub 10 f.s
     if Nat.beq ck 15 then
-      let hi := f.maxA
-      if Nat.blt hi lo then stepCheck n cur' rem' rest' todo exp
-      else
-        match pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6 (Nat.sub (Nat.add hi 1) lo) lo todo with
-        | none => false
-        | some todo' => stepCheck n cur' rem' rest' todo' exp
+      if Nat.blt f.s 13 then
+        let hi := f.maxA
+        if Nat.blt hi lo then stepCheck n cur' rem' rest' todo exp
+        else
+          match pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6 (Nat.sub (Nat.add hi 1) lo) lo todo with
+          | none => false
+          | some todo' => stepCheck n cur' rem' rest' todo' exp
+      else false
     else
       let cj := Nat.land (Nat.shiftRight w 4) 7
       let akaj := Nat.land (Nat.shiftRight w 7) 127
@@ -80,7 +82,8 @@ def stepCheck : Nat → Nat → Nat → List Nat → List Frame → List Frame �
                  (compose36 nuAnc (rtGPow akaj)) rh then
         let ck1 := Nat.add ck 1
         let t4ok := if Nat.ble (Nat.add ck1 f.s) 27 || Nat.blt cj 3 || isBB f.lt ck1 then true else Nat.ble 5 cj
-        if t4ok then
+        let q3ok := if Nat.blt f.s 13 then true else Nat.ble (Nat.add (Nat.mul ck 6) cj) (Nat.mul (Nat.sub 26 f.s) 6)
+        if t4ok && q3ok then
           let hi0 := if Nat.ble 4 cj then ck1 else ck
           let hi := if Nat.blt f.maxA hi0 then f.maxA else hi0
           if Nat.blt hi lo then stepCheck n cur' rem' rest' todo exp
@@ -102,11 +105,13 @@ private theorem body_transfer
     let ck := Nat.land w 15
     let lo := if Nat.ble 9 f.s then 1 else Nat.sub 10 f.s
     (if Nat.beq ck 15 then
-      let hi := f.maxA
-      if Nat.blt hi lo then P todo
-      else match pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6 (Nat.sub (Nat.add hi 1) lo) lo todo with
-        | none => false
-        | some todo' => P todo'
+      if Nat.blt f.s 13 then
+        let hi := f.maxA
+        if Nat.blt hi lo then P todo
+        else match pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6 (Nat.sub (Nat.add hi 1) lo) lo todo with
+          | none => false
+          | some todo' => P todo'
+      else false
     else
       let cj := Nat.land (Nat.shiftRight w 4) 7
       let akaj := Nat.land (Nat.shiftRight w 7) 127
@@ -120,7 +125,8 @@ private theorem body_transfer
                  (compose36 nuAnc (rtGPow akaj)) rh then
         let ck1 := Nat.add ck 1
         let t4ok := if Nat.ble (Nat.add ck1 f.s) 27 || Nat.blt cj 3 || isBB f.lt ck1 then true else Nat.ble 5 cj
-        if t4ok then
+        let q3ok := if Nat.blt f.s 13 then true else Nat.ble (Nat.add (Nat.mul ck 6) cj) (Nat.mul (Nat.sub 26 f.s) 6)
+        if t4ok && q3ok then
           let hi0 := if Nat.ble 4 cj then ck1 else ck
           let hi := if Nat.blt f.maxA hi0 then f.maxA else hi0
           if Nat.blt hi lo then P todo
@@ -130,11 +136,13 @@ private theorem body_transfer
         else false
       else false) = true →
     (if Nat.beq ck 15 then
-      let hi := f.maxA
-      if Nat.blt hi lo then Q todo
-      else match pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6 (Nat.sub (Nat.add hi 1) lo) lo todo with
-        | none => false
-        | some todo' => Q todo'
+      if Nat.blt f.s 13 then
+        let hi := f.maxA
+        if Nat.blt hi lo then Q todo
+        else match pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6 (Nat.sub (Nat.add hi 1) lo) lo todo with
+          | none => false
+          | some todo' => Q todo'
+      else false
     else
       let cj := Nat.land (Nat.shiftRight w 4) 7
       let akaj := Nat.land (Nat.shiftRight w 7) 127
@@ -148,7 +156,8 @@ private theorem body_transfer
                  (compose36 nuAnc (rtGPow akaj)) rh then
         let ck1 := Nat.add ck 1
         let t4ok := if Nat.ble (Nat.add ck1 f.s) 27 || Nat.blt cj 3 || isBB f.lt ck1 then true else Nat.ble 5 cj
-        if t4ok then
+        let q3ok := if Nat.blt f.s 13 then true else Nat.ble (Nat.add (Nat.mul ck 6) cj) (Nat.mul (Nat.sub 26 f.s) 6)
+        if t4ok && q3ok then
           let hi0 := if Nat.ble 4 cj then ck1 else ck
           let hi := if Nat.blt f.maxA hi0 then f.maxA else hi0
           if Nat.blt hi lo then Q todo
@@ -161,14 +170,17 @@ private theorem body_transfer
   intro h
   by_cases h1 : Nat.beq (Nat.land w 15) 15 = true
   · rw [ite_eq_left h1] at h ⊢
-    by_cases h2 : Nat.blt f.maxA (if Nat.ble 9 f.s then 1 else Nat.sub 10 f.s) = true
-    · rw [ite_eq_left h2] at h ⊢; exact hPQ _ h
-    · rw [ite_eq_right h2] at h ⊢
-      cases hpr : pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6
-          (Nat.sub (Nat.add f.maxA 1) (if Nat.ble 9 f.s then 1 else Nat.sub 10 f.s))
-          (if Nat.ble 9 f.s then 1 else Nat.sub 10 f.s) todo with
-      | none => simp only [hpr] at h; cases h
-      | some todo' => simp only [hpr] at h ⊢; exact hPQ _ h
+    by_cases hs13 : Nat.blt f.s 13 = true
+    · rw [ite_eq_left hs13] at h ⊢
+      by_cases h2 : Nat.blt f.maxA (if Nat.ble 9 f.s then 1 else Nat.sub 10 f.s) = true
+      · rw [ite_eq_left h2] at h ⊢; exact hPQ _ h
+      · rw [ite_eq_right h2] at h ⊢
+        cases hpr : pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6
+            (Nat.sub (Nat.add f.maxA 1) (if Nat.ble 9 f.s then 1 else Nat.sub 10 f.s))
+            (if Nat.ble 9 f.s then 1 else Nat.sub 10 f.s) todo with
+        | none => simp only [hpr] at h; cases h
+        | some todo' => simp only [hpr] at h ⊢; exact hPQ _ h
+    · rw [ite_eq_right hs13] at h; cases h
   · rw [ite_eq_right h1] at h ⊢
     by_cases h2 : (Nat.blt (Nat.land w 15) f.maxA && Nat.blt (Nat.land (Nat.shiftRight w 4) 7) 6 &&
         Nat.blt (Nat.land (Nat.shiftRight w 14) 31) f.depth &&
@@ -179,9 +191,12 @@ private theorem body_transfer
             (rtGPow (Nat.land (Nat.shiftRight w 7) 127)))
           (Nat.land (Nat.shiftRight w 19) 3)) = true
     · rw [ite_eq_left h2] at h ⊢
-      by_cases h3 : (if Nat.ble (Nat.add (Nat.add (Nat.land w 15) 1) f.s) 27 ||
+      by_cases h3 : ((if Nat.ble (Nat.add (Nat.add (Nat.land w 15) 1) f.s) 27 ||
             Nat.blt (Nat.land (Nat.shiftRight w 4) 7) 3 || isBB f.lt (Nat.add (Nat.land w 15) 1)
-          then true else Nat.ble 5 (Nat.land (Nat.shiftRight w 4) 7)) = true
+          then true else Nat.ble 5 (Nat.land (Nat.shiftRight w 4) 7)) &&
+          (if Nat.blt f.s 13 then true
+           else Nat.ble (Nat.add (Nat.mul (Nat.land w 15) 6) (Nat.land (Nat.shiftRight w 4) 7))
+             (Nat.mul (Nat.sub 26 f.s) 6))) = true
       · rw [ite_eq_left h3] at h ⊢
         by_cases h4 : Nat.blt (if Nat.blt f.maxA (if Nat.ble 4 (Nat.land (Nat.shiftRight w 4) 7) then Nat.add (Nat.land w 15) 1 else Nat.land w 15)
             then f.maxA else if Nat.ble 4 (Nat.land (Nat.shiftRight w 4) 7) then Nat.add (Nat.land w 15) 1 else Nat.land w 15)

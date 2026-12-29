@@ -991,12 +991,14 @@ def checkLoop : Nat → Nat → Nat → List Nat → List Frame → Bool
     let ck := Nat.land w 15
     let lo := if Nat.ble 9 f.s then 1 else Nat.sub 10 f.s
     if Nat.beq ck 15 then
-      let hi := f.maxA
-      if Nat.blt hi lo then checkLoop n cur' rem' rest' todo
-      else
-        match pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6 (Nat.sub (Nat.add hi 1) lo) lo todo with
-        | none => false
-        | some todo' => checkLoop n cur' rem' rest' todo'
+      if Nat.blt f.s 13 then
+        let hi := f.maxA
+        if Nat.blt hi lo then checkLoop n cur' rem' rest' todo
+        else
+          match pushRange f.nu f.stk f.depth f.lt f.s f.maxA 6 (Nat.sub (Nat.add hi 1) lo) lo todo with
+          | none => false
+          | some todo' => checkLoop n cur' rem' rest' todo'
+      else false
     else
       let cj := Nat.land (Nat.shiftRight w 4) 7
       let akaj := Nat.land (Nat.shiftRight w 7) 127
@@ -1010,7 +1012,8 @@ def checkLoop : Nat → Nat → Nat → List Nat → List Frame → Bool
                  (compose36 nuAnc (rtGPow akaj)) rh then
         let ck1 := Nat.add ck 1
         let t4ok := if Nat.ble (Nat.add ck1 f.s) 27 || Nat.blt cj 3 || isBB f.lt ck1 then true else Nat.ble 5 cj
-        if t4ok then
+        let q3ok := if Nat.blt f.s 13 then true else Nat.ble (Nat.add (Nat.mul ck 6) cj) (Nat.mul (Nat.sub 26 f.s) 6)
+        if t4ok && q3ok then
           let hi0 := if Nat.ble 4 cj then ck1 else ck
           let hi := if Nat.blt f.maxA hi0 then f.maxA else hi0
           if Nat.blt hi lo then checkLoop n cur' rem' rest' todo
@@ -1143,6 +1146,7 @@ def FrameInv (f : Frame) : Prop :=
 inductive TreeSound : Nat → Nat → Nat → Nat → Nat → Nat → Prop where
   | mk {nu stk depth lt s maxA : Nat} (ckLim cjLim : Nat) :
     cjLim ≤ 6 →
+    (13 ≤ s → 6 * ckLim + cjLim ≤ 6 * (26 - s)) →
     (ckLim < maxA → cjLim < 6 ∧ inStk stk depth (cellRowKey nu ckLim cjLim)) →
     (∀ ell, 1 ≤ ell → ell ≤ maxA → bokStep9 lt ell ≠ none →
       (ell + s ≤ 9) ∨
@@ -1369,6 +1373,7 @@ theorem checkLoop_sound :
         simp [hbf]; omega
     have build_sound :
         ∀ (ckLim cjLim : Nat), cjLim ≤ 6 →
+          (13 ≤ f.s → 6 * ckLim + cjLim ≤ 6 * (26 - f.s)) →
           (ckLim < f.maxA → cjLim < 6 ∧ inStk f.stk f.depth (cellRowKey f.nu ckLim cjLim)) →
           (ckLim + 1 + f.s ≤ 27 ∨ cjLim < 3 ∨ isBB f.lt (ckLim + 1) = true ∨ 5 ≤ cjLim) →
           let hi0 := if Nat.ble 4 cjLim then Nat.add ckLim 1 else ckLim
@@ -1378,7 +1383,7 @@ theorem checkLoop_sound :
              | none => false
              | some todo' => checkLoop n cur' rem' rest' todo') = true →
           ∀ g ∈ f :: todo, TreeSound g.nu g.stk g.depth g.lt g.s g.maxA := by
-      intro ckLim cjLim hcj_le hcoll ht4
+      intro ckLim cjLim hcj_le hq3 hcoll ht4
       dsimp only
       intro hbranch
       have hhi_def :
@@ -1420,7 +1425,7 @@ theorem checkLoop_sound :
                 (f.depth + 1) 0 (ell + f.s - 18) 15)) →
           TreeSound f.nu f.stk f.depth f.lt f.s f.maxA := by
         intro hch
-        refine TreeSound.mk ckLim cjLim hcj_le hcoll ?_ ?_ ?_ ?_
+        refine TreeSound.mk ckLim cjLim hcj_le hq3 hcoll ?_ ?_ ?_ ?_
         · intro ell h1 h2 hnb
           by_cases hle9 : ell + f.s ≤ 9
           · exact Or.inl hle9
@@ -1523,16 +1528,24 @@ theorem checkLoop_sound :
           | inr hm => exact htodo'S g (hsub g hm)
     by_cases hck15 : ck = 15
     · have hb15t : Nat.beq ck 15 = true := by rw [hck15]; decide
-      change (if Nat.beq ck 15 then _ else _) = true at h
+      change (if Nat.beq ck 15 then (if Nat.blt f.s 13 then _ else false) else _) = true at h
       rw [ite_eq_left hb15t] at h
-      have hhi_eq : (if f.maxA.blt (if Nat.ble 4 6 then f.maxA.add 1 else f.maxA) = true
-                     then f.maxA else if Nat.ble 4 6 then f.maxA.add 1 else f.maxA) = f.maxA := by
-        have h46 : Nat.ble 4 6 = true := by decide
-        have hlt : f.maxA.blt (f.maxA.add 1) = true := Nat.ble_eq_true_of_le (Nat.lt_succ_self f.maxA)
-        rw [h46, ite_eq_left rfl, ite_eq_left hlt]
-      refine build_sound f.maxA 6 (by omega) (fun hlt => absurd hlt (Nat.lt_irrefl _))
-        (Or.inr (Or.inr (Or.inr (by omega)))) ?_
-      rwa [hhi_eq]
+      by_cases hs13 : f.s < 13
+      · have hbs13 : Nat.blt f.s 13 = true := Nat.ble_eq_true_of_le hs13
+        rw [ite_eq_left hbs13] at h
+        have hhi_eq : (if f.maxA.blt (if Nat.ble 4 6 then f.maxA.add 1 else f.maxA) = true
+                       then f.maxA else if Nat.ble 4 6 then f.maxA.add 1 else f.maxA) = f.maxA := by
+          have h46 : Nat.ble 4 6 = true := by decide
+          have hlt : f.maxA.blt (f.maxA.add 1) = true := Nat.ble_eq_true_of_le (Nat.lt_succ_self f.maxA)
+          rw [h46, ite_eq_left rfl, ite_eq_left hlt]
+        refine build_sound f.maxA 6 (by omega) (fun h13 => by omega)
+          (fun hlt => absurd hlt (Nat.lt_irrefl _))
+          (Or.inr (Or.inr (Or.inr (by omega)))) ?_
+        rwa [hhi_eq]
+      · have hbs13 : Nat.blt f.s 13 = false := by
+          cases hb : Nat.blt f.s 13 with
+          | false => rfl | true => exact absurd (Nat.le_of_ble_eq_true hb) hs13
+        rw [ite_eq_right (by rw [hbs13]; decide)] at h; cases h
     · have hb15 : Nat.beq ck 15 = false := by
         cases hb : Nat.beq ck 15 with
         | false => rfl | true => exact absurd (Nat.eq_of_beq_eq_true hb) hck15
@@ -1570,9 +1583,23 @@ theorem checkLoop_sound :
         rw [hdiv, hmod] at hrow_eq
         have hin : inStk f.stk f.depth (cellRowKey f.nu ck cj) :=
           ⟨adm1, hadm1_lt, akaj, hakaj_lt, hrow_eq.symm⟩
-        by_cases ht4 : (if Nat.ble (Nat.add (Nat.add ck 1) f.s) 27 || Nat.blt cj 3 || isBB f.lt (Nat.add ck 1)
-                        then true else Nat.ble 5 cj) = true
+        by_cases ht4 : ((if Nat.ble (Nat.add (Nat.add ck 1) f.s) 27 || Nat.blt cj 3 || isBB f.lt (Nat.add ck 1)
+                         then true else Nat.ble 5 cj) &&
+                        (if Nat.blt f.s 13 then true
+                         else Nat.ble (Nat.add (Nat.mul ck 6) cj) (Nat.mul (Nat.sub 26 f.s) 6))) = true
         · rw [ite_eq_left ht4] at h
+          simp only [Bool.and_eq_true] at ht4
+          have hq3b := ht4.2
+          have ht4 := ht4.1
+          have hq3_prop : 13 ≤ f.s → 6 * ck + cj ≤ 6 * (26 - f.s) := by
+            intro hs13
+            have hbs13 : Nat.blt f.s 13 = false := by
+              cases hb : Nat.blt f.s 13 with
+              | false => rfl | true => exact absurd (Nat.le_of_ble_eq_true hb) (by omega)
+            rw [ite_eq_right (by rw [hbs13]; decide)] at hq3b
+            have hle := Nat.le_of_ble_eq_true hq3b
+            change ck * 6 + cj ≤ (26 - f.s) * 6 at hle
+            omega
           have ht4_disj : ck + 1 + f.s ≤ 27 ∨ cj < 3 ∨ isBB f.lt (ck + 1) = true ∨ 5 ≤ cj := by
             by_cases hc : (Nat.ble (Nat.add (Nat.add ck 1) f.s) 27 || Nat.blt cj 3 || isBB f.lt (Nat.add ck 1)) = true
             · simp only [Bool.or_eq_true] at hc
@@ -1582,7 +1609,7 @@ theorem checkLoop_sound :
               · exact Or.inr (Or.inr (Or.inl hbb))
             · rw [ite_eq_right hc] at ht4
               exact Or.inr (Or.inr (Or.inr (Nat.le_of_ble_eq_true ht4)))
-          exact build_sound ck cj (by omega) (fun _ => ⟨hcj_lt, hin⟩) ht4_disj h
+          exact build_sound ck cj (by omega) hq3_prop (fun _ => ⟨hcj_lt, hin⟩) ht4_disj h
         · rw [ite_eq_right ht4] at h; cases h
       · rw [ite_eq_right hcond] at h; cases h
 
