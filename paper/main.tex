@@ -13,7 +13,7 @@
 
 \title{Unconditional Pure-Kernel Superpermutation Lower Bounds\\
 Beyond Bucciotti's Bound on $n \equiv 13 \pmod{21}$ and $n = 16$}
-\author{Further\thanks{GitHub: \href{https://github.com/Further125}{\texttt{Further125}}. Repository: \href{https://github.com/Further125/Superpermutation}{\texttt{https://github.com/Further125/Superpermutation}}.}}
+\author{Further\thanks{GitHub: \href{https://github.com/Further125}{\texttt{Further125}}. Repository: \href{https://github.com/Further125/superperm-lean}{\texttt{https://github.com/Further125/superperm-lean}}.}}
 \date{December 29, 2026}
 
 \begin{document}
@@ -116,7 +116,7 @@ $n$ & $q$ & $d$ vs $d_{\#65}$ & Present Bound & Gain vs Bucciotti~\#65 & Gain vs
 \begin{itemize}
   \item \textbf{Toolchain \& Dependencies.} Verified with \texttt{leanprover/lean4:v4.35.0} and \texttt{mathlib4} pinned to commit \texttt{56a005855ea17e0b0958f73ec801ae140b0a1679}. Both exported theorems in \texttt{AlmanacSolution.lean} depend only on \texttt{\{propext, Classical.choice, Quot.sound\}}, with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and zero custom axioms.
   \item \textbf{Upstream Attributions.} This repository builds on permissively licensed upstream Lean formalizations (see \texttt{NOTICE} and \texttt{SOURCES.tsv}): Jay Pantone (\texttt{Challenge.lean}, Apache-2.0), Uku Raudvere / Zach Hunter (\texttt{Hunter/*}, Apache-2.0), Xiaolong Liu (\texttt{PreimageChain/*}, CC~BY~4.0), and Jakub Halfar (\texttt{LowerBounds/*}, \texttt{Superperm/Bridge*}, Apache-2.0).
-  \item \textbf{AI Assistance Disclosure.} The human author directed the research program, verification gates, and submission curation; AI agents assisted with mathematical exploration, dual-potential construction, and Lean~4 proof authoring. Full mathematical soundness of every claimed theorem is independently certified by the Lean~4.35.0 kernel (and by the Almanac's dual Lean + NanoDa replay).
+  \item \textbf{AI Assistance Disclosure.} The human author directed the research program, verification gates, and submission curation; the mathematical discovery, dual-potential constructions, and Lean~4 formalization were developed with extensive assistance from Gemini~4~Carbon. Full mathematical soundness of every claimed theorem is independently certified by the Lean~4.35.0 kernel (and by the Almanac's dual Lean + NanoDa replay).
 \end{itemize}
 
 \end{document}
