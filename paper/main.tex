@@ -1,0 +1,122 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+
+\newcommand{\Fthree}{\mathcal{F}_3}
+
+\title{Unconditional Pure-Kernel Superpermutation Lower Bounds\\
+Beyond Bucciotti's Bound on $n \equiv 13 \pmod{21}$ and $n = 16$}
+\author{Further\thanks{GitHub: \href{https://github.com/Further125}{\texttt{Further125}}. Repository: \href{https://github.com/Further125/Superpermutation}{\texttt{https://github.com/Further125/Superpermutation}}.}}
+\date{December 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present two unconditional, pure-kernel Lean~4.35.0 lower bounds on $S(n)$, the minimum length of a superpermutation on $n$ symbols, both strictly improving upon the strongest previously listed general lower bounds on the Superpermutation Almanac (Bucciotti~\#65 / \texttt{L-0044}, Jung~\#55 / \texttt{L-0036}, Pantone~\#34 / \texttt{L-0015}, and Halfar~\#9):
+\begin{enumerate}
+  \item For every integer $q \ge 1$ and $n = 21q + 13$ ($n = 34, 55, 76, \dots$), we cut the effective alternating-chain period parameter in half from $d_{\#65} = 2R_0 - 2$ to $d = R_0 + 3q = 108q^2 + 126q + 35$, yielding a closed-form lower bound that strictly dominates \#65 for all $q \ge 1$ with leading asymptotic gain $+\frac{147}{32}(n-9)!$.
+  \item For $n = 16$, we prove $S(16) \ge 22{,}318{,}554{,}341{,}080$, strictly exceeding Bucciotti~\#65 ($22{,}318{,}554{,}327{,}172$) by $+13{,}908$ and Jung~\#55 ($22{,}318{,}554{,}323{,}969$) by $+17{,}111$.
+\end{enumerate}
+Both theorems are stated directly against \texttt{Almanac.IsSuperpermutation} in \texttt{AlmanacSolution.lean} and checked entirely by the Lean~4.35.0 kernel with zero \texttt{sorry}, zero \texttt{native\_decide}, and only the standard axioms $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$.
+\end{abstract}
+
+\section{Submitted Theorems and Exact Lean Mapping}
+
+Write $\Fthree(n) := n! + (n-1)! + (n-2)!$ and $\mathrm{LB}_0(n) := \Fthree(n) + n - 3$ for the classical 4chan/HPV baseline. The entry file \texttt{AlmanacSolution.lean} exports exactly two custom statements in \texttt{namespace AlmanacSubmission}, both proved unconditionally for all superpermutations under \texttt{Almanac.IsSuperpermutation}.
+
+\subsection{Theorem 1: Infinite Congruence Class $n = 21q + 13$ ($q \ge 1$)}
+
+\begin{theorem}[Lean: \texttt{AlmanacSubmission.unconditional\_mod21\_r4\_thm4LB}]
+\label{thm:mod21}
+For every integer $q \ge 1$, let $n = 21q + 13$, $s = n - 1 = 21q + 12$, $m = s/3 = 7q + 4$, and
+\[
+  d(q) := 108q^2 + 126q + 35 = R_0(q) + k_1(q) - 1,
+\]
+where $R_0(q) = (9q+5)(12q+7) = (12s^2 - s - 1)/49$ and $k_1(q) = 3q + 1$. Set $t_{\mathrm{num}}(q) := d(q)(4m - 3) - 1$. Then every superpermutation $w$ on $n$ symbols satisfies
+\begin{equation}
+\label{eq:thm4lb}
+  |w| \;\ge\; \mathrm{LB}_{\mathrm{mod21}}(q) \;:=\; \mathrm{LB}_0(n)
+  + \left\lceil
+    \frac{2\,t_{\mathrm{num}}(q)\bigl((n-2)! - (n-1)\bigr) - 2\bigl(7d(q) + 1\bigr)}
+         {(n^2 - 4n + 1)\,t_{\mathrm{num}}(q) - 2(n-1)\,d(q)}
+  \right\rceil.
+\end{equation}
+\end{theorem}
+
+\noindent\textbf{Exact Lean correspondence.}
+In \texttt{Superperm/Parametric/ParametricMod21.lean}:
+\begin{itemize}
+  \item \texttt{Superperm.Parametric.thm1DR8 q} evaluates to $108q^2 + 126q + 35 = d(q)$.
+  \item \texttt{Superperm.Parametric.thm4LB (21 * q + 13) (thm1DR8 q)} evaluates literally to the right-hand side of~\eqref{eq:thm4lb}, since $s^2 - 2s - 2 = (n-1)^2 - 2(n-1) - 2 = n^2 - 4n + 1$, \texttt{natFact (n - 2)} $= (n-2)!$, and \texttt{ceilDiv num Q} $= \lceil \mathrm{num}/Q \rceil$.
+  \item In \texttt{Superperm/Asymptotic/Mod1ClosedForms.lean}, \texttt{thm4LB\_eq\_boundC\_mod21\_r4} proves exact equality with Halfar's \texttt{Theorem C} transfer formula \texttt{boundC (21 * q + 13) (2 * d) (2 * qp + 2 * (7 * d + 1)) qp} where $q_p = t_{\mathrm{num}}(q)$.
+\end{itemize}
+
+\begin{corollary}[Strict Dominance over Bucciotti~\#65, Jung~\#55, Pantone~\#34, Halfar~\#9]
+For every $q \ge 1$ ($n = 21q + 13 \ge 34$), $\mathrm{LB}_{\mathrm{mod21}}(q)$ strictly exceeds Bucciotti's general bound~\#65 (which uses $d_{\#65} = 2R_0 - 2 = 216q^2 + 246q + 68$ on $n \equiv 1 \pmod 3$, strictly above Jung~\#55 with $d_{\#55} = 2R_0 - 1$ and Pantone~\#34 with $d_{\#34} = 2R_0$). Asymptotically,
+\[
+  \mathrm{LB}_{\mathrm{mod21}}(q) - L_{\#65}(21q + 13)
+  \;=\; \left(\frac{147}{32} + o(1)\right)(n - 9)!.
+\]
+\end{corollary}
+\noindent Both strict dominance for all $q \ge 1$ (\texttt{Mod1ClosedForms.thm4LB\_strictly\_beats\_bucciotti65}) and the exact rational coefficient ratio $147/32$ (\texttt{ParametricMod21.thm1\_c9\_ratio\_eq\_147\_32}) are themselves verified in the Lean~4 kernel.
+
+\subsection{Theorem 2: Unconditional Single-Order Bound at $n = 16$}
+
+\begin{theorem}[Lean: \texttt{AlmanacSubmission.uncond\_S16\_ge\_22318554341080}]
+\label{thm:n16}
+Every superpermutation $w$ on $16$ symbols satisfies
+\[
+  |w| \;\ge\; 22{,}318{,}554{,}341{,}080,
+\]
+strictly exceeding Bucciotti~\#65 ($22{,}318{,}554{,}327{,}172$) by $+13{,}908$, Jung~\#55 ($22{,}318{,}554{,}323{,}969$) by $+17{,}111$, and Halfar~\#9 ($22{,}318{,}545{,}949{,}195$) by $+8{,}391{,}885$.
+\end{theorem}
+
+\section{Proof Architecture}
+
+\subsection{Proof of Theorem~\ref{thm:mod21} ($n = 21q + 13$, all $q \ge 1$)}
+The end-to-end pure-kernel proof spans \texttt{Superperm/Asymptotic/SandwichedCapacity.lean}, \texttt{ModelChainMacro.lean}, \texttt{ModelChainExtract.lean}, \texttt{Mod21Collisions.lean}, \texttt{Mod21Cycles.lean}, \texttt{Mod21Forbid.lean}, \texttt{Mod21SeamPotential.lean}, \texttt{Mod1ClosedForms.lean}, and \texttt{UnconditionalMod21Beyond65.lean}:
+\begin{enumerate}
+  \item \textbf{Zero-slack-loss sandwiched capacity bridge (\texttt{SandwichedCapacity.lean}).} Generalizes Halfar's \texttt{WindowBound} on a positive-deficit window $W$ to \texttt{SandwichedBound} on the entire sandwiched block $M = R \mathbin{+\!+} W \mathbin{+\!+} R'$ flanked by all-zero runs $R, R'$, eliminating boundary slack loss while leaving vendored \texttt{LowerBounds/*.lean} untouched.
+  \item \textbf{Linear-length $(b-1, b-1)$ seam collisions (\texttt{Mod21Collisions}, \texttt{Mod21Cycles}, \texttt{Mod21Forbid}).} On $s = 3m = 21q + 12$ ($b = 2m - 1$), Bézout coprimality $3(12q+7) - 4(9q+5) = 1$ gives exact alternating-pair order $R_0 = (9q+5)(12q+7)$ and linear indices $k_1 = 3q+1$, $k_2 = 3q+2$ satisfying $7k_1 = s - 5$, $7k_2 = s + 2$. Inserting a single $(b-1, b-1)$ seam forces explicit collisions in the two words $W_1 = (b, b-1)^{k_1}(b-1, b)^{k_2}$ and $W_2 = (b, b-1)^{k_2}(b-1, b)^{k_1}$ of linear length $12q + 6$ (versus quadratic period $2R_0$), unconditionally surviving \texttt{trunc2}/\texttt{trunc3}.
+  \item \textbf{Closed-form seam-automaton integer dual potential (\texttt{Mod21SeamPotential}, \texttt{UnconditionalMod21Beyond65}).} An explicit integer potential $d\,\psi^*(u) \in [0, 7d + 1]$ over the seam automaton discharges \texttt{SandwichedHStatement (21*q + 13) (2*d) (2*qp + 2*(7*d + 1)) qp} unconditionally for all $q \ge 1$, yielding \texttt{unconditional\_mod21\_r4\_thm4LB} via \texttt{almanac\_length\_ge\_boundC\_sandwiched}.
+\end{enumerate}
+
+\subsection{Proof of Theorem~\ref{thm:n16} ($n = 16$)}
+In \texttt{Superperm/Asymptotic/UnconditionalFiniteAndMod0Beyond65.lean}, because upstream hex-digit search stops at $k \le 15$, we develop a generic \texttt{IsModelChain k} index-permutation algebra (\texttt{applyP}, \texttt{compP}), prove exact \texttt{rfl} collision certificates \texttt{B1..B6} at $k = 16$, and certify a 31-state Bellman potential $\psi_{16} : \mathrm{Fin}\,31 \to \mathbb{N}$ ($\mathrm{range} \subseteq [0, 58]$) by kernel \texttt{decide}, discharging \texttt{HStatement 16 9 238 76} and \texttt{boundC 16 9 238 76 = 22318554341080} unconditionally.
+
+\section{Exact Comparison Against Prior Listed Bounds}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$n$ & $q$ & $d$ vs $d_{\#65}$ & Present Bound & Gain vs Bucciotti~\#65 & Gain vs Halfar~\#9 \\
+\midrule
+16 & --- & $d = 9$ (31 states) & $22{,}318{,}554{,}341{,}080$ & $+13{,}908$ & $+8{,}391{,}885$ \\
+34 & 1 & $269$ vs $530$ & $\approx 3.0418 \times 10^{38}$ & $+3.6406 \times 10^{25}$ & $+8.1402 \times 10^{29}$ \\
+55 & 2 & $719$ vs $1{,}424$ & $\approx 1.2932 \times 10^{73}$ & $+1.6981 \times 10^{58}$ & $+1.7006 \times 10^{63}$ \\
+76 & 3 & $1{,}385$ vs $2{,}750$ & $\approx 1.9106 \times 10^{111}$ & $+1.2626 \times 10^{95}$ & $+3.4164 \times 10^{100}$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact comparison of Theorems~\ref{thm:mod21} and~\ref{thm:n16} against Bucciotti~\#65 (\texttt{L-0044}) and Halfar~\#9. At $n = 34$, the exact value is $304179763746856317532221185231623155613$ vs \#65's $304179763746819911878296950467204942636$ (exact margin $+36405653924234764418212977$, and $+36476312784297268170859197$ vs Jung~\#55).}
+\label{tab:cmp}
+\end{table}
+
+\section{Formal Verification, Attribution, and AI Disclosure}
+
+\begin{itemize}
+  \item \textbf{Toolchain \& Dependencies.} Verified with \texttt{leanprover/lean4:v4.35.0} and \texttt{mathlib4} pinned to commit \texttt{56a005855ea17e0b0958f73ec801ae140b0a1679}. Both exported theorems in \texttt{AlmanacSolution.lean} depend only on \texttt{\{propext, Classical.choice, Quot.sound\}}, with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and zero custom axioms.
+  \item \textbf{Upstream Attributions.} This repository builds on permissively licensed upstream Lean formalizations (see \texttt{NOTICE} and \texttt{SOURCES.tsv}): Jay Pantone (\texttt{Challenge.lean}, Apache-2.0), Uku Raudvere / Zach Hunter (\texttt{Hunter/*}, Apache-2.0), Xiaolong Liu (\texttt{PreimageChain/*}, CC~BY~4.0), and Jakub Halfar (\texttt{LowerBounds/*}, \texttt{Superperm/Bridge*}, Apache-2.0).
+  \item \textbf{AI Assistance Disclosure.} The human author directed the research program, verification gates, and submission curation; AI agents assisted with mathematical exploration, dual-potential construction, and Lean~4 proof authoring. Full mathematical soundness of every claimed theorem is independently certified by the Lean~4.35.0 kernel (and by the Almanac's dual Lean + NanoDa replay).
+\end{itemize}
+
+\end{document}
