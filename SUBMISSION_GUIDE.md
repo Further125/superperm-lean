@@ -52,7 +52,7 @@ git push -u origin main
 git push -u origin submit/kernel-upgrades-n5-houston
 ```
 
-(If pushing a different batch, replace `submit/kernel-upgrades-n5-houston` with your target branch, e.g. `submit/kernel-upgrades-all3` or `submit/asymptotic-halfar-c4-and-r16`.)
+(Active verified submission branches: `submit/n9-408470-kernel` for Almanac `#45` `S(9) ≥ 408,470` `native → kernel`, backup `submit/n9-408470-rooth-kernel`, and `submit/unconditional-beyond-65` for the 3 unconditional beyond-`#9/#65` custom theorems — `uncond_S16_ge_22318554341080` as an explicit `∀ w : Almanac.Word 16, ...` statement since `Almanac.LowerBoundAt` templates cover `3 ≤ n ≤ 14` only, plus `unconditional_branch1_c6_13` and `unconditional_mod21_r4_thm4LB`. Older template branches: `submit/kernel-upgrades-n5-houston`, `submit/kernel-upgrades-all3`, `submit/asymptotic-halfar-c4-and-r16`.)
 
 > **Do not force-push or edit a submitted commit** after starting a submission. If you need a change, push a new commit or new branch and preview again.
 

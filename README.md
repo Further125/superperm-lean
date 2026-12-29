@@ -29,6 +29,13 @@ Superperm/
   SmallN/
     HoustonPlus1.lean    Original pure-kernel Houston 4chan + 1 (n ≥ 5) & exact S(5) = 153
     AlmanacLinks.lean    Bridge from Almanac.IsSuperpermutation / Almanac.fact to Superperm.*
+    N9WSearch*.lean      Independent pure-kernel S(9) ≥ 408,470 (#45) via S.WStatement 9 1 55 9
+                         (16 shards, ~15.4m 1-core / 3.24m @ -j 4, zero Tr BSTs)
+    N9DualCert.lean      n = 9 quotient DFA dual cert specification (ρ = 9/203, d ∈ {0..17})
+    N9MacroSound.lean    n = 9 generators, row templates & bokStep9 automaton soundness
+    N9Hom*.lean          Pure-kernel 759,697-node ROOT-H witness-tree homomorphism cert (8 shards)
+    N9ModelBridge.lean   Symbolic IsModelChain 9 → SandwichedCapacity macro-walk bridge
+    N9Uncond408470.lean  Second independent pure-kernel S(9) ≥ 408,470 (#45) via ROOT-H (~21.3m 1-core)
   Saddle/
     SaddlePlane.lean     Original (f, g₃, w ≤ 4) zero-gap saddle theorem & Channel (i) closure
     ThreeColorSaddle.lean  3-color saddle structure theorem
@@ -43,6 +50,12 @@ Superperm/
                          sandwiched bridges, strict dominance & `c₆ = 13 > 10` gain over `#9`
     HighOrderDual.lean   Zero-Mathlib `R16-A / Dual Theorem G` (`Vm = 16, FVS = 1, Δspan = 0`),
                          `B_univ_r16` tightened spans, leading-term gains & `n = 15..24` table
+    UnconditionalFiniteAndMod0Beyond65.lean
+                         Unconditional pure-kernel S(16) ≥ 22,318,554,341,080 (+13,908 over #65)
+    UnconditionalMod1Beyond65.lean
+                         Unconditional pure-kernel Branch 1 (n = 3m+1, m ≥ 4, c₆ = 13 > 10)
+    UnconditionalMod21Beyond65.lean
+                         Unconditional pure-kernel mod-21 (n = 21q+13, q ≥ 1, beats #65)
   Tropical/
     W4BoundaryTheorem.lean  All-`n` Architecture A/B `W4` boundary theorem (zero Mathlib)
   BridgeCore.lean        Upstream Pantone ↔ Hunter-Raudvere bridge core (Apache-2.0)
@@ -60,8 +73,11 @@ scripts/
 
 ### `main` vs `submit/<slug>` Workflow
 
-- **`main`** holds the full theorem catalog (201 Lean modules), documentation, and internal modules. Its `AlmanacSolution.lean` exports the five unconditional pure-kernel canonical template theorems (`lower_five`, `houston_plus_one`, `fourchan_bound`, `lower_bound_from_7_halfar_B`, `asymptotic_lower_c4_2`).
+- **`main`** holds the full theorem catalog, documentation, and internal modules. Its `AlmanacSolution.lean` exports the five unconditional pure-kernel canonical template theorems (`lower_five`, `houston_plus_one`, `fourchan_bound`, `lower_bound_from_7_halfar_B`, `asymptotic_lower_c4_2`).
 - **`submit/<slug>`** branches are cut cleanly from `main` via `scripts/make_submit_branch.py` so each submission to `https://superpermutations.com/lean/submit` contains only the exact batch of theorems intended for review (at most 24 wrappers, strict plain `/lean.txt` grammar).
+  - **`submit/n9-408470-kernel`** (primary, fastest ~15.4m 1-core): `lower_nine` (`Almanac.LowerBoundAt 9 408470`, upgrading `#45` from `native` to `kernel` via `N9WSearchSound`)
+  - **`submit/n9-408470-rooth-kernel`** (independent backup, ~21.3m 1-core, 1.08 GB/core): `lower_nine` (`Almanac.LowerBoundAt 9 408470` via `N9Uncond408470` + `ROOT-H`)
+  - **`submit/unconditional-beyond-65`**: 3 unconditional pure-kernel custom theorems strictly beyond `#9/#65` (`uncond_S16_ge_22318554341080`, `unconditional_branch1_c6_13`, `unconditional_mod21_r4_thm4LB`)
   - `submit/kernel-upgrades-n5-houston`: `lower_five` (`#10`) and `houston_plus_one` (`#4`)
   - `submit/kernel-upgrades-all3`: `lower_five` (`#10`), `houston_plus_one` (`#4`), and `fourchan_bound` (`#3`)
   - `submit/asymptotic-halfar-c4-and-r16`: `lower_bound_from_7_halfar_B` (`#9`) and `asymptotic_lower_c4_2` (`c_4 ≥ 2`)
