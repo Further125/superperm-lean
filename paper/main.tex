@@ -1,0 +1,83 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+
+\newcommand{\lean}[1]{{\normalfont\small\texttt{#1}}}
+\newcommand{\leanpath}[1]{{\normalfont\small\nolinkurl{#1}}}
+\setlength{\emergencystretch}{3em}
+
+\title{An Unconditional Pure-Kernel Lean~4 Proof of $S(9) \ge 408{,}470$}
+\author{Further\thanks{GitHub: \href{https://github.com/Further125}{\lean{Further125}}. Repository: \href{https://github.com/Further125/superperm-lean}{\lean{https://github.com/Further125/superperm-lean}}.}}
+\date{December 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give an unconditional, pure-kernel Lean~4.35.0 proof of the superpermutation lower bound $S(9) \ge 408{,}470$, exported in \lean{AlmanacSolution.lean} under the canonical template \lean{Almanac.LowerBoundAt 9 408470}. This upgrades Superpermutation Almanac entry~\#45 (\lean{L-0022}, previously checked with \lean{native\_decide}) to full kernel verification and improves upon the strongest previously kernel-checked $n = 9$ lower bound (\#15, $408{,}469$) by $+1$. Rather than running the raw $25{,}214{,}918$-node \lean{S.search} tree in the kernel, we compress the refutation into a $2{,}778{,}446$-node macro witness tree over the reduced alphabet $\{M_3, M_4, M_5\}$ with a symbolically verified $114$-entry collision table and $13$ local dead-branch lemmas, partitioned into $16$ independent parallel shards checked purely by \lean{decide +kernel} with zero \lean{sorry}, zero \lean{native\_decide}, and only the standard axioms $\{\text{\small\texttt{propext}}, \text{\small\texttt{Classical.choice}}, \text{\small\texttt{Quot.sound}}\}$.
+\end{abstract}
+
+\section{Main Theorem and Almanac Context}
+
+\begin{theorem}[Lean: \lean{AlmanacSubmission.lower\_nine}]
+\label{thm:n9}
+Every superpermutation $w$ on $9$ symbols satisfies $|w| \ge 408{,}470$. In \lean{AlmanacSolution.lean}:
+\[
+  \text{\normalfont\small\texttt{theorem lower\_nine : Almanac.LowerBoundAt 9 408470}}
+\]
+proved by \leanpath{Superperm.SmallN.N9WSearchSound.lower_nine_408470}.
+\end{theorem}
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}clccc@{}}
+\toprule
+ID & Prior Bound & $n = 9$ Value & Check Level & Comparison \\
+\midrule
+\#45 (\lean{L-0022}) & Echols (2026-11) & $408{,}470$ & \lean{native} & Upgraded to \lean{kernel} \\
+\#15 / \#34 / \#55 & Best \lean{kernel} / \lean{reviewed} & $408{,}469$ & \lean{kernel} / \lean{reviewed} & $+1$ over prior \lean{kernel} \\
+\#9 & Halfar's general bound & $408{,}465$ & \lean{reviewed} & $+5$ \\
+\#3 & 4chan / HPV baseline & $408{,}246$ & \lean{none} & $+224$ \\
+\bottomrule
+\end{tabular}
+\caption{Position of Theorem~\ref{thm:n9} relative to prior listed lower bounds for $n = 9$ on the Superpermutation Almanac.}
+\label{tab:n9}
+\end{table}
+
+\section{Pure-Kernel Proof Architecture}
+
+Halfar's Theorem~C capacity transfer (\leanpath{LowerBounds/SBridgeTheoremC.lean}) at parameters $(k, c_n, b_n, q) = (9, 1, 55, 9)$ satisfies \lean{ConditionsC 9 1 55 9} and evaluates to
+\[
+  \text{\small\texttt{boundC 9 1 55 9}} \;=\; 408{,}470
+\]
+(\leanpath{N9WSearchSound.conditionsC_9_1_55_9}, \leanpath{N9WSearchSound.boundC_9_1_55_9}). Via \leanpath{LowerBounds.SModel.modelStatement_of_wstatement}, proving Theorem~\ref{thm:n9} reduces unconditionally to discharging \lean{S.WStatement 9 1 55 9} (whose naive \lean{S.search 9 53 18 90 108 55 1066} tree has $25{,}214{,}918$ nodes). To make pure-kernel Lean~4 + NanoDa replay fast and low-memory without \lean{native\_decide} or persistent BST lookups, the proof decomposes into four zero-Mathlib core modules plus $16$ parallel data shards under \leanpath{Superperm/SmallN/}:
+
+\begin{enumerate}
+  \item \textbf{Local dead-branch elimination} (\leanpath{N9WSearchLocal.lean}). Thirteen pure-kernel \lean{decide +kernel} lemmas (\leanpath{runSearch_9_false}, \leanpath{root_d1_false}, \leanpath{root_d2_only_s5_d0}, \leanpath{local_2_ok} through \leanpath{local_2_00000_hi_ok}, and \leanpath{local_m3_13_d3_ok} through \leanpath{local_m5_13_d3_ok}) prove on normalized exit states that every transition outside the $3$-letter macro alphabet $\{M_3, M_4, M_5\}$ dies within $\le 13$ steps without consulting older chain history.
+
+  \item \textbf{Packed macro-tree verifier core} (\leanpath{N9WSearchCore.lean}). Defines the zero-import $24$-bit packed exit representation (\lean{yRoot24}), the $114$-entry collision metadata table (\lean{cidMeta}), the safety predicates \lean{Safe} / \lean{SafeAt}, and the boolean stream checker \lean{checkSkelBool} operating directly on packed natural numbers with zero \lean{Tr} BST allocations.
+
+  \item \textbf{Symbolic collision-table soundness} (\leanpath{N9WSearchCidSound.lean}). Verifies by \lean{decide +kernel} that all $114$ entries in \lean{cidMeta} satisfy the exact index-permutation composition identity (\leanpath{all_114_entries_sym_ok}, \leanpath{cidMeta_matches_list}, \leanpath{checkCidFast_sound}), ensuring every collision certificate in the macro tree witnesses a genuine repeated $9$-permutation block.
+
+  \item \textbf{Sharded witness tree and end-to-end bridge} (\leanpath{N9WSearchData0..15.lean}, \leanpath{N9WSearchTop.lean}, \leanpath{N9WSearchSound.lean}). The complete $2{,}778{,}446$-node ($904{,}643$-collision) macro witness tree is split into $2{,}539$ cut subtrees distributed across $16$ independent parallel modules \leanpath{N9WSearchData0..15.lean} plus a $3{,}940$-node root skeleton in \leanpath{N9WSearchTop.lean}. Each shard is checked by \lean{decide +kernel} and assembled into \leanpath{N9WSearchTop.safe_root}. Finally, \leanpath{N9WSearchSound.lean} lifts \leanpath{safe_root} through \leanpath{lgo_sound} and \leanpath{macro_sound} to prove \leanpath{wstatement_9_1_55_9} (\lean{S.WStatement 9 1 55 9}) and \leanpath{lower_nine_408470} (\lean{Almanac.LowerBoundAt 9 408470}).
+\end{enumerate}
+
+\section{Verification, Performance, and Attribution}
+
+\begin{itemize}
+  \item \textbf{Toolchain \& Kernel Axioms.} Verified with \leanpath{leanprover/lean4:v4.35.0} and \lean{mathlib4} pinned to commit \leanpath{56a005855ea17e0b0958f73ec801ae140b0a1679}. The exported theorem \leanpath{AlmanacSubmission.lower_nine} depends only on $\{\text{\small\texttt{propext}}, \text{\small\texttt{Classical.choice}}, \text{\small\texttt{Quot.sound}}\}$, with zero \lean{sorry}, zero \lean{admit}, zero \lean{native\_decide}, and zero custom axioms.
+  \item \textbf{Build \& Replay Budget.} Because the $16$ shards \leanpath{N9WSearchData0..15.lean} are mutually independent, multi-core builds finish in a few minutes ($\approx 3.2$\,min at \lean{-j 4}), and single-core pure-kernel verification completes well within the Almanac's $12$-hour / $14$\,GiB judge limits ($\approx 15.4$\,min single-core).
+  \item \textbf{Upstream Attributions.} Builds on permissively licensed upstream Lean formalizations (see \lean{NOTICE} and \lean{SOURCES.tsv}): Jay Pantone (\leanpath{Challenge.lean}, Apache-2.0), Uku Raudvere / Zach Hunter (\leanpath{Hunter/*}, Apache-2.0), Xiaolong Liu (\leanpath{PreimageChain/*}, CC~BY~4.0), and Jakub Halfar (\leanpath{LowerBounds/*}, \leanpath{Superperm/Bridge*}, Apache-2.0).
+  \item \textbf{AI Assistance Disclosure.} The human author directed the formalization strategy, verification gates, and submission curation; the macro-alphabet reduction, sharded witness-tree compiler, and Lean~4 formalization were developed with extensive assistance from Gemini~4~Carbon. Mathematical soundness is independently certified by the Lean~4.35.0 kernel (and by the Almanac's dual Lean + NanoDa replay).
+\end{itemize}
+
+\end{document}
