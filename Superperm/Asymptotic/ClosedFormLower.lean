@@ -29,6 +29,15 @@ This module formalizes two cleanly separated layers in pure Lean 4.35.0 kernel
    - Universal strict dominance theorems proving all three closed-form expressions strictly
      exceed Halfar `#9` for ALL `m ≥ 5` / ALL `n ≥ 15`, plus the exact asymptotic `c_6 = 13 > 10`
      order-gain theorem (`+(3 - ε) * (n - 6)!` over Halfar `#9` on `n = 3m + 1`)!
+
+> **Boundary-Constant Audit Note (`bn = 2 * q + bn_aut`)**:
+> Automaton-side boundary constants `bn_aut` computed against `rem = (n - 2)! - (n - 1)` convert
+> into `boundC`'s `(n - 2)! - (n - 2)` formula via `bn = 2 * q + bn_aut` (e.g. Branch 1 uses
+> `bn = 2 * q + 16`, preserving `c_6 = 13 > 10`; `ParametricMod21` uses `bn = 2 * q_p + 2 * (7 * d + 1)`,
+> matching `thm4LB` verbatim; `n = 16` uses `bn = 238`, yielding the exact same integer
+> `22,318,554,341,080`). The unconditional end-to-end pure-kernel theorems using these exact
+> constants live in `UnconditionalMod1Beyond65`, `UnconditionalMod21Beyond65`, and
+> `UnconditionalFiniteAndMod0Beyond65`.
 -/
 
 namespace Superperm.Asymptotic.ClosedFormLower
