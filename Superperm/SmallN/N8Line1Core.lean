@@ -1,5 +1,7 @@
 import Superperm.SmallN.N8Line1Match
 import Superperm.SmallN.N8Line1DfaDefs
+import Superperm.SmallN.N8Line1Local56
+import Superperm.SmallN.N8Hit48Data1
 
 /-!
 # `n = 8` Line 1 v8c Ultra-Fast Pure-Kernel Verifier Core (512-bit `SRes` Chunks)
@@ -13,6 +15,9 @@ open Superperm.SmallN.N8Line1Local
 open Superperm.SmallN.N8Line1Dict
 open Superperm.SmallN.N8Line1Match
 open Superperm.SmallN.N8Line1DfaDefs
+open Superperm.SmallN.N8Line1Local56
+open Superperm.SmallN.N8Hit48Data0
+open Superperm.SmallN.N8Hit48Data1
 
 local macro "sel(" c:term ", " a:term ", " b:term ")" : term => `(@Bool.rec (fun _ => _) $b $a $c)
 
@@ -209,7 +214,7 @@ noncomputable def sStepBody (goF : FastFn) (goS : SlowFn) (sst y curY0 curHist h
   sel(useLoc,
     let pzC := sel(Nat.ble pz 4, pz, 4)
     let fc := sel(Nat.beq zrun 0, sel(Nat.beq f 2, 2, p01), Nat.add zrun 2)
-    smProbe (Nat.add (Nat.shiftLeft (Nat.add (Nat.mul 7 (Nat.add (Nat.mul 6 pzC) (Nat.sub pd 1))) fc) 6) (Nat.sub sc20 8)),
+    smProbe56 (Nat.add (Nat.shiftLeft (Nat.add (Nat.mul 7 (Nat.add (Nat.mul 6 pzC) (Nat.sub pd 1))) fc) 6) (Nat.sub sc20 8)),
     let raw := Nat.mul (fwdRuleMask sc20 f p01 zrun started) 0x810204081
     sel(Nat.ble 1 zrun, Nat.land raw 0x3ffefdfbf7e, raw))
 
@@ -224,8 +229,8 @@ noncomputable def sStep (goF : FastFn) (goS : SlowFn) : SlowFn :=
     sel(Nat.beq started 1 && Nat.beq s5z 1 && Nat.beq f 2 && Nat.beq p01 0 && Nat.beq zrun 0 &&
         Nat.ble sc20 36 && Nat.blt sc20 (Nat.shiftRight sst 47), SRes.ok s rs,
       let curLen := Nat.land (Nat.shiftRight sst 30) 7
-      let hitOk := sel(Nat.beq started 1 && Nat.beq f 0 && Nat.ble 62 sc20,
-        inHits22 y sc20 curLen curHist hist, true)
+      let hitOk := sel(Nat.beq started 1 && Nat.beq f 0 && Nat.ble 56 sc20,
+        inHits48 y sc20 curLen curHist hist, true)
       sel(hitOk,
         let pz := Nat.land (Nat.shiftRight sst 22) 7
         let pd := Nat.land (Nat.shiftRight sst 25) 7
@@ -373,7 +378,7 @@ def SafeFwdPair : Nat → (Nat → Nat → Nat → Prop) × (Nat → Nat → Nat
       let started := Nat.land (Nat.shiftRight sst 29) 1
       let curLen := Nat.land (Nat.shiftRight sst 30) 7
       (started = 1 ∧ s5z = 1 ∧ f = 2 ∧ p01 = 0 ∧ zrun = 0 ∧ sc20 ≤ 36 ∧ sc20 < Nat.shiftRight sst 47) ∨
-      (((started = 1 ∧ f = 0 ∧ 62 ≤ sc20) → inHits22 y sc20 curLen curHist hist = true) ∧
+      (((started = 1 ∧ f = 0 ∧ 56 ≤ sc20) → inHits48 y sc20 curLen curHist hist = true) ∧
        let m42 := slowFwdM42 sc20 f p01 zrun pz pd s5z started
        let pzC := sel(Nat.ble pz 4, pz, 4)
        let idx := Nat.add (Nat.mul 6 pzC) (Nat.sub pd 1)
@@ -909,7 +914,7 @@ private theorem sStep_sound {goF : FastFn} {goS : SlowFn}
     let started := Nat.land (Nat.shiftRight sst 29) 1
     let curLen := Nat.land (Nat.shiftRight sst 30) 7
     (started = 1 ∧ s5z = 1 ∧ f = 2 ∧ p01 = 0 ∧ zrun = 0 ∧ sc20 ≤ 36 ∧ sc20 < Nat.shiftRight sst 47) ∨
-    (((started = 1 ∧ f = 0 ∧ 62 ≤ sc20) → inHits22 y sc20 curLen curHist hist = true) ∧
+    (((started = 1 ∧ f = 0 ∧ 56 ≤ sc20) → inHits48 y sc20 curLen curHist hist = true) ∧
      let m42 := slowFwdM42 sc20 f p01 zrun pz pd s5z started
      let pzC := sel(Nat.ble pz 4, pz, 4)
      let idx := Nat.add (Nat.mul 6 pzC) (Nat.sub pd 1)
@@ -932,7 +937,7 @@ private theorem sStep_sound {goF : FastFn} {goS : SlowFn}
     refine ⟨fun ⟨h1', h2', h4'⟩ => ?_, ?_⟩
     · rw [cond_rec] at hok
       have hb : (Nat.beq (Nat.land (Nat.shiftRight sst 29) 1) 1 && Nat.beq (Nat.land (Nat.shiftRight sst 16) 3) 0 &&
-          Nat.ble 62 (Nat.land sst 127)) = true := by
+          Nat.ble 56 (Nat.land sst 127)) = true := by
         rw [Bool.and_eq_true, Bool.and_eq_true]
         exact ⟨⟨Nat.beq_eq.mpr h1', Nat.beq_eq.mpr h2'⟩, Nat.ble_eq.mpr h4'⟩
       rw [hb] at hok; exact hok
@@ -1165,8 +1170,8 @@ noncomputable def skelStepSlow (goF : SkelFastFn) (goS : SkelSlowFn) : SkelSlowF
       sel(Nat.beq started 1 && Nat.beq s5z 1 && Nat.beq f 2 && Nat.beq p01 0 && Nat.beq zrun 0 &&
           Nat.ble sc20 36 && Nat.blt sc20 (Nat.shiftRight sst 47), (s, cs),
         let curLen := Nat.land (Nat.shiftRight sst 30) 7
-        let hitOk := sel(Nat.beq started 1 && Nat.beq f 0 && Nat.ble 62 sc20,
-          inHits22 y sc20 curLen curHist hist, true)
+        let hitOk := sel(Nat.beq started 1 && Nat.beq f 0 && Nat.ble 56 sc20,
+          inHits48 y sc20 curLen curHist hist, true)
         sel(hitOk,
           let pz := Nat.land (Nat.shiftRight sst 22) 7
           let pd := Nat.land (Nat.shiftRight sst 25) 7
@@ -1651,8 +1656,8 @@ private theorem skelStepSlow_sound {fuelCut fuel : Nat}
       let p01 := Nat.land (Nat.shiftRight sst 18) 1; let zrun := Nat.land (Nat.shiftRight sst 19) 7
       let s5z := Nat.land (Nat.shiftRight sst 28) 1; let started := Nat.land (Nat.shiftRight sst 29) 1
       let curLen := Nat.land (Nat.shiftRight sst 30) 7
-      let hitOk := sel(Nat.beq started 1 && Nat.beq f 0 && Nat.ble 62 sc20,
-        inHits22 y sc20 curLen curHist hist, true)
+      let hitOk := sel(Nat.beq started 1 && Nat.beq f 0 && Nat.ble 56 sc20,
+        inHits48 y sc20 curLen curHist hist, true)
       let pz := Nat.land (Nat.shiftRight sst 22) 7; let pd := Nat.land (Nat.shiftRight sst 25) 7
       let m42 := slowFwdM42 sc20 f p01 zrun pz pd s5z started
       let pzC := sel(Nat.ble pz 4, pz, 4)
@@ -1682,10 +1687,10 @@ private theorem skelStepSlow_sound {fuelCut fuel : Nat}
     · intro _ h1
       refine sel_skel_guard_and h1 ?_
       intro hok h2
-      have hHit : (started = 1 ∧ f = 0 ∧ 62 ≤ sc20) → inHits22 y sc20 curLen curHist hist = true := by
+      have hHit : (started = 1 ∧ f = 0 ∧ 56 ≤ sc20) → inHits48 y sc20 curLen curHist hist = true := by
         intro ⟨h1', h2', h4'⟩
         dsimp only [hitOk] at hok; rw [cond_rec] at hok
-        have hb : (Nat.beq started 1 && Nat.beq f 0 && Nat.ble 62 sc20) = true := by
+        have hb : (Nat.beq started 1 && Nat.beq f 0 && Nat.ble 56 sc20) = true := by
           rw [Bool.and_eq_true, Bool.and_eq_true]
           exact ⟨⟨Nat.beq_eq.mpr h1', Nat.beq_eq.mpr h2'⟩, Nat.ble_eq.mpr h4'⟩
         rw [hb] at hok; exact hok

@@ -1,5 +1,6 @@
 import AlmanacDefs
 import Superperm.SmallN.AlmanacLinks
+import Superperm.SmallN.N8Lower46134
 import Superperm.Asymptotic.HalfarKernel
 
 /-!
@@ -14,6 +15,10 @@ namespace LowerLinks
 /-- `S(5) ≥ 153` (Almanac `#10`, pure kernel proof). -/
 theorem lower_five : Almanac.LowerBoundAt 5 153 :=
   Superperm.SmallN.AlmanacLinks.lower_five
+
+/-- `S(8) ≥ 46,134` (unconditional pure-kernel proof). -/
+theorem lower_eight_46134 : Almanac.LowerBoundAt 8 46134 :=
+  Superperm.SmallN.N8Lower46134.lower_eight_46134
 
 /-- Houston's universal `4chan + 1` bound for all `n ≥ 5` (Almanac `#4`, pure kernel proof). -/
 theorem houston_plus_one :

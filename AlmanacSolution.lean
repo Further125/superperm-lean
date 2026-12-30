@@ -6,6 +6,9 @@ namespace AlmanacSubmission
 /-- Pure-kernel proof of S(5) >= 153 (Almanac #10). -/
 theorem lower_five : Almanac.LowerBoundAt 5 153 := LowerLinks.lower_five
 
+/-- Pure-kernel unconditional proof of S(8) >= 46,134. -/
+theorem lower_eight_46134 : Almanac.LowerBoundAt 8 46134 := LowerLinks.lower_eight_46134
+
 /-- Pure-kernel proof of Houston's 4chan + 1 bound for n >= 5 (Almanac #4). -/
 theorem houston_plus_one :
     Almanac.LowerBoundFrom 5 (.sub (.add (.add (.add (.fact 0) (.fact 1)) (.fact 2)) (.var)) (.const 2)) :=

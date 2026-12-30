@@ -25,6 +25,9 @@ open Superperm.SmallN.N8Line1Dfa1
 open Superperm.SmallN.N8Line1Core
 open Superperm.SmallN.N8Line1Top
 open Superperm.SmallN.N8Line1Enc
+open Superperm.SmallN.N8Line1Local56
+open Superperm.SmallN.N8Hit48Data0
+open Superperm.SmallN.N8Hit48Data1
 local macro "sel(" c:term ", " a:term ", " b:term ")" : term => `(@Bool.rec (fun _ => _) $b $a $c)
 theorem ble_eq_false_of_lt {a b:ℕ} (h:b<a):Nat.ble a b=false:=by
   cases hb:Nat.ble a b with
@@ -709,17 +712,17 @@ theorem fiveZeroColl {P0 Z1 Z2 Z3 Z4 Z5 P6:List (List ℕ)}
   simp only [Nat.sub_eq] at h4
   rw [hpp6_eq] at h4
   cases h4
-inductive LocChain:List ℕ->List (List ℕ)->ℕ->ℕ->ℕ->List (List (List ℕ))->Prop
+inductive LocChain (stop:ℕ):List ℕ->List (List ℕ)->ℕ->ℕ->ℕ->List (List (List ℕ))->Prop
   | done {y U sc20 zrun} :
-      62<=sc20->LocChain y U sc20 0 zrun []
+      stop<=sc20->LocChain stop y U sc20 0 zrun []
   | step0 {y U sc20 f zrun ek P rest} :
       ek<6 →
       P=pieceWords (seam8W y ek) 7 →
       (∀ w∈P,∀ u∈U,¬ u ~r w) →
       List.Pairwise (fun a b=>¬ a ~r b) P →
       (1<=zrun->ek=5)->f≠1->zrun<5 →
-      LocChain ((pieceBlkW (seam8W y ek) 6).rotate 7) (U++P) (sc20+4) 0 (zrun+1) rest →
-      LocChain y U sc20 f zrun (P::rest)
+      LocChain stop ((pieceBlkW (seam8W y ek) 6).rotate 7) (U++P) (sc20+4) 0 (zrun+1) rest →
+      LocChain stop y U sc20 f zrun (P::rest)
   | stepPos {y U sc20 f zrun ek d P rest} :
       ek<6->0<d->d<=6 →
       P=pieceWords (seam8W y ek) (7 - d) →
@@ -727,12 +730,18 @@ inductive LocChain:List ℕ->List (List ℕ)->ℕ->ℕ->ℕ->List (List (List �
       List.Pairwise (fun a b=>¬ a ~r b) P →
       9*d+minNscM1 d<sc20+4 →
       (f=0->(if 2<=zrun then 28 else 26)<sc20/\(d=1->26<sc20+4 - 9)) →
-      LocChain ((pieceBlkW (seam8W y ek) (6 - d)).rotate 7) (U++P) (sc20+4 - 9*d)
+      LocChain stop ((pieceBlkW (seam8W y ek) (6 - d)).rotate 7) (U++P) (sc20+4 - 9*d)
         (if f=0 then (if 2<=d then 2 else 1) else (if 2<=d then 2 else f)) 0 rest →
-      LocChain y U sc20 f zrun (P::rest)
-theorem locChain_mono {y U sc1 sc2 f1 f2 zrun Ps}
+      LocChain stop y U sc20 f zrun (P::rest)
+theorem locChain_weaken {s1 s2:ℕ} {y U sc20 f zrun Ps}
+    (hs:s2<=s1) (h:LocChain s1 y U sc20 f zrun Ps):LocChain s2 y U sc20 f zrun Ps:=by
+  induction h with
+  | done h1=>exact LocChain.done (le_trans hs h1)
+  | step0 hek hP hnew hpw hs5 hf1 hz5 _ ih=>exact LocChain.step0 hek hP hnew hpw hs5 hf1 hz5 ih
+  | stepPos hek hdpos hd hP hnew hpw hcost hf0 _ ih=>exact LocChain.stepPos hek hdpos hd hP hnew hpw hcost hf0 ih
+theorem locChain_mono {stop:ℕ} {y U sc1 sc2 f1 f2 zrun Ps}
     (hsc:sc1<=sc2) (hf:f1=f2\/(f1=1/\f2=2))
-    (h:LocChain y U sc1 f1 zrun Ps):LocChain y U sc2 f2 zrun Ps:=by
+    (h:LocChain stop y U sc1 f1 zrun Ps):LocChain stop y U sc2 f2 zrun Ps:=by
   induction h generalizing sc2 f2 with
   | done h62 =>
     have hf0:f2=0:=by rcases hf with rfl | ⟨h1,_⟩;rfl;omega
@@ -878,7 +887,7 @@ theorem locDfs_complete :
     ∀ (fuel:ℕ) {y:List ℕ} {U:List (List ℕ)} {T:List ℕ} {sc20 f zrun:ℕ} {Ps:List (List (List ℕ))},
       PermW 8 y->(∀ u∈U,PermW 8 u)->LInv T U →
       (1<=zrun->f=0) →
-      LocChain y U sc20 f zrun Ps →
+      LocChain 62 y U sc20 f zrun Ps →
       locDfs fuel (enc8 y) T sc20 f zrun=true
   | 0,_,_,_,_,_,_,_,_,_,_,_,_=>rfl
   | fuel+1,y,U,T,sc20,f,zrun,Ps,hy,hU,hT,hzf,hloc=>by
@@ -1031,10 +1040,10 @@ theorem seedMatch_mono {pz pd z:ℕ} {y:List ℕ} {U1 U2:List (List ℕ)}
   rcases h with ⟨u0,T,hu0,hss,hT⟩
   exact ⟨u0,T,hu0,hss,linv_mono hT (fun w hw=>by
     rcases List.mem_map.mp hw with ⟨u,hu,rfl⟩;exact List.mem_map.mpr ⟨u,hsub u hu,rfl⟩)⟩
-theorem locChain_relabel {u0 y:List ℕ} {U:List (List ℕ)} {sc20 f zrun:ℕ} {Ps:List (List (List ℕ))}
+theorem locChain_relabel {stop:ℕ} {u0 y:List ℕ} {U:List (List ℕ)} {sc20 f zrun:ℕ} {Ps:List (List (List ℕ))}
     (hu0:PermW 8 u0) (hy:PermW 8 y) (hU:∀ u∈U,PermW 8 u)
-    (h:LocChain y U sc20 f zrun Ps) :
-    LocChain (y.map (relab u0)) (U.map (List.map (relab u0))) sc20 f zrun (relabChain u0 Ps):=by
+    (h:LocChain stop y U sc20 f zrun Ps) :
+    LocChain stop (y.map (relab u0)) (U.map (List.map (relab u0))) sc20 f zrun (relabChain u0 Ps):=by
   induction h with
   | done h62=>exact LocChain.done h62
   | @step0 y U sc20 f zrun ek P rest hek hP hnew hpw hs5 hf1 hz5 _ ih =>
@@ -1103,7 +1112,7 @@ theorem locMinPack_sound {pz pd z ek d sc20 f:ℕ} {y:List ℕ} {U:List (List �
     (hf:(z=0->f=1\/f=2)/\(1<=z->f=0))
     (hy:PermW 8 y) (hU:∀ u∈U,PermW 8 u)
     (hseed:SeedMatch pz pd z y U)
-    (hloc:LocChain y U sc20 f z (P::rest))
+    (hloc:LocChain 62 y U sc20 f z (P::rest))
     (hP:P=pieceWords (seam8W y ek) (7 - d)) :
     Nat.land (Nat.shiftRight (locMinPack (pz*30+(pd - 1)*5+z)) (7*(7*ek+d))) 127<=sc20:=by
   by_contra hlt
@@ -1266,6 +1275,347 @@ theorem locMinPack_sound {pz pd z ek d sc20 f:ℕ} {y:List ℕ} {U:List (List �
       simp only [hft0,↓reduceIte] at hdfs
       change !locDfs 14 _ T' (sc_thr+4 - 9*d) (if 2<=d then 2 else ft) 0=true at hdead
       rw [hdfs] at hdead;cases hdead
+theorem locDfs56_complete :
+    ∀ (fuel:ℕ) {y:List ℕ} {U:List (List ℕ)} {T:List ℕ} {sc20 f zrun:ℕ} {Ps:List (List (List ℕ))},
+      PermW 8 y->(∀ u∈U,PermW 8 u)->LInv T U →
+      (1<=zrun->f=0) →
+      LocChain 56 y U sc20 f zrun Ps →
+      locDfs56 fuel (enc8 y) T sc20 f zrun=true
+  | 0,_,_,_,_,_,_,_,_,_,_,_,_=>rfl
+  | fuel+1,y,U,T,sc20,f,zrun,Ps,hy,hU,hT,hzf,hloc=>by
+    change sel(Nat.beq f 0&&Nat.ble 56 sc20,true,_)=true
+    rw [N8Line1Local.cond_rec]
+    cases hdone:(Nat.beq f 0&&Nat.ble 56 sc20) with
+    | true=>rfl
+    | false =>
+      dsimp only [Bool.cond_false]
+      cases hloc with
+      | done h56 =>
+        have:(Nat.beq 0 0&&Nat.ble 56 sc20)=true:=by simp [Nat.ble_eq.mpr h56]
+        rw [this] at hdone;cases hdone
+      | @step0 _ _ _ _ _ ek P rest hek hP hnew hpw hs5 hf1 hz5 hnext =>
+        have hpW:=permW_seam8W hy ek
+        have hP_perm:∀ w∈P,PermW 8 w:=by
+          intro w hw;rw [hP] at hw
+          rcases List.mem_map.mp hw with ⟨i,hi,rfl⟩
+          exact permW_pieceBlkW hpW (by have:=List.mem_range.mp hi;omega)
+        have hU':∀ u∈U++P,PermW 8 u:=fun u hu=>by
+          rcases List.mem_append.mp hu with h | h;exact hU u h;exact hP_perm u h
+        have hwalk:∀ (a0:Bool),a0=true →
+            locWalk (locDfs56 fuel) sc20 f zrun a0 7 (seam8 (enc8 y) ek) T=true:=by
+          intro a0 ha0
+          rw [seam8_enc8 hy ek]
+          have hnew':∀ i<7 - 0,∀ u∈U,¬ u ~r pieceBlkW (seam8W y ek) (0+i):=fun i hi u hu=>by
+            simpa using hnew _ (hP▸List.mem_map.mpr ⟨i,List.mem_range.mpr (by omega),rfl⟩) u hu
+          have hpw':∀ i<7 - 0,∀ j<7 - 0,i<j →
+              ¬ pieceBlkW (seam8W y ek) (0+i) ~r pieceBlkW (seam8W y ek) (0+j):=by
+            intro i hi j hj hij
+            have:=List.pairwise_iff_getElem.mp (hP▸hpw) i j
+              (by simp [pieceWords];omega) (by simp [pieceWords];omega) hij
+            simpa [pieceWords] using this
+          refine locWalk_true (locDfs56 fuel) sc20 f zrun a0 7 (seam8W y ek) 0 T U 0 (by omega) (by omega)
+            hpW hT hU hnew' hpw' (fun _=>⟨ha0,hf1,hz5⟩) (fun h=>by omega) ?_
+          intro T' hT'
+          have hT'':LInv T' (U++P):=by simpa [hP,pieceWords] using hT'
+          refine ⟨fun _=>?_,fun h=>by omega⟩
+          exact locDfs56_complete fuel ((permW_pieceBlkW hpW (by omega)).rotate 7) hU' hT'' (fun _=>rfl) hnext
+        rw [N8Line1Local.cond_rec]
+        cases hskip:(Nat.ble 1 zrun&&Nat.ble sc20 (sel(Nat.ble 2 zrun,28,26))) with
+        | true =>
+          dsimp only [Bool.cond_true]
+          simp only [Bool.and_eq_true] at hskip
+          have hek5:ek=5:=hs5 (Nat.le_of_ble_eq_true hskip.1)
+          subst hek5
+          exact hwalk true rfl
+        | false =>
+          dsimp only [Bool.cond_false]
+          change (locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 0) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 1) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 2) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 3) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 4) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun true 7 (seam8 (enc8 y) 5) T)=true
+          have hcase:ek=0\/ek=1\/ek=2\/ek=3\/ek=4\/ek=5:=by omega
+          rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl
+          · have ha0:Nat.beq zrun 0=true:=by
+              have:zrun=0:=by by_contra hne;have:=hs5 (by omega);omega
+              rw [this];rfl
+            rw [hwalk _ ha0];simp
+          · have ha0:Nat.beq zrun 0=true:=by
+              have:zrun=0:=by by_contra hne;have:=hs5 (by omega);omega
+              rw [this];rfl
+            rw [hwalk _ ha0];simp
+          · have ha0:Nat.beq zrun 0=true:=by
+              have:zrun=0:=by by_contra hne;have:=hs5 (by omega);omega
+              rw [this];rfl
+            rw [hwalk _ ha0];simp
+          · have ha0:Nat.beq zrun 0=true:=by
+              have:zrun=0:=by by_contra hne;have:=hs5 (by omega);omega
+              rw [this];rfl
+            rw [hwalk _ ha0];simp
+          · have ha0:Nat.beq zrun 0=true:=by
+              have:zrun=0:=by by_contra hne;have:=hs5 (by omega);omega
+              rw [this];rfl
+            rw [hwalk _ ha0];simp
+          · rw [hwalk true rfl];simp
+      | @stepPos _ _ _ _ _ ek d P rest hek hdpos hd hP hnew hpw hcost hf0 hnext =>
+        have hpW:=permW_seam8W hy ek
+        have hP_perm:∀ w∈P,PermW 8 w:=by
+          intro w hw;rw [hP] at hw
+          rcases List.mem_map.mp hw with ⟨i,hi,rfl⟩
+          exact permW_pieceBlkW hpW (by have:=List.mem_range.mp hi;omega)
+        have hU':∀ u∈U++P,PermW 8 u:=fun u hu=>by
+          rcases List.mem_append.mp hu with h | h;exact hU u h;exact hP_perm u h
+        have hwalk:∀ (a0:Bool),locWalk (locDfs56 fuel) sc20 f zrun a0 7 (seam8 (enc8 y) ek) T=true:=by
+          intro a0
+          rw [seam8_enc8 hy ek]
+          have hnew':∀ i<7 - d,∀ u∈U,¬ u ~r pieceBlkW (seam8W y ek) (0+i):=fun i hi u hu=>by
+            simpa using hnew _ (hP▸List.mem_map.mpr ⟨i,List.mem_range.mpr hi,rfl⟩) u hu
+          have hpw':∀ i<7 - d,∀ j<7 - d,i<j →
+              ¬ pieceBlkW (seam8W y ek) (0+i) ~r pieceBlkW (seam8W y ek) (0+j):=by
+            intro i hi j hj hij
+            have:=List.pairwise_iff_getElem.mp (hP▸hpw) i j
+              (by simp [pieceWords];omega) (by simp [pieceWords];omega) hij
+            simpa [pieceWords] using this
+          refine locWalk_true (locDfs56 fuel) sc20 f zrun a0 7 (seam8W y ek) 0 T U d (by omega) (by omega)
+            hpW hT hU hnew' hpw' (fun h=>by omega) (fun _=>⟨hcost,hf0⟩) ?_
+          intro T' hT'
+          have hT'':LInv T' (U++P):=by simpa [hP,pieceWords] using hT'
+          refine ⟨fun h=>by omega,fun _=>?_⟩
+          have h6:0+7 - 1 - d=6 - d:=by omega
+          rw [h6]
+          exact locDfs56_complete fuel ((permW_pieceBlkW hpW (by omega)).rotate 7) hU' hT'' (fun h=>by omega) hnext
+        rw [N8Line1Local.cond_rec]
+        cases hskip:(Nat.ble 1 zrun&&Nat.ble sc20 (sel(Nat.ble 2 zrun,28,26))) with
+        | true =>
+          simp only [Bool.and_eq_true] at hskip
+          have hz1:1<=zrun:=Nat.le_of_ble_eq_true hskip.1
+          have hscle:sc20<=if 2<=zrun then 28 else 26:=by
+            have:=Nat.le_of_ble_eq_true hskip.2
+            rw [N8Line1Local.cond_rec] at this
+            by_cases h2:2<=zrun
+            · rw [Nat.ble_eq.mpr h2] at this;simpa [h2] using this
+            · rw [ble_eq_false_of_lt (by omega)] at this;simpa [h2] using this
+          have hlt:=(hf0 (hzf hz1)).1
+          omega
+        | false =>
+          dsimp only [Bool.cond_false]
+          change (locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 0) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 1) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 2) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 3) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun (Nat.beq zrun 0) 7 (seam8 (enc8 y) 4) T ||
+            locWalk (locDfs56 fuel) sc20 f zrun true 7 (seam8 (enc8 y) 5) T)=true
+          have hcase:ek=0\/ek=1\/ek=2\/ek=3\/ek=4\/ek=5:=by omega
+          rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl<;>(rw [hwalk _];simp)
+theorem checkKeyRange56_at:∀ cnt start k,
+    checkKeyRange56 start cnt=true->start<=k->k<start+cnt->checkKey56 k=true
+  | 0,_,_,_,h1,h2=>by omega
+  | cnt+1,start,k,h,h1,h2=>by
+    change (checkKey56 start&&checkKeyRange56 (start+1) cnt)=true at h
+    simp only [Bool.and_eq_true] at h
+    by_cases he:k=start
+    · subst he;exact h.1
+    · exact checkKeyRange56_at cnt (start+1) k h.2 (by omega) (by omega)
+theorem checkKey56_ok {k:ℕ} (hk:k<150):checkKey56 k=true:=by
+  by_cases h50:k<50
+  · exact checkKeyRange56_at 50 0 k locTable56_ok_0 (by omega) (by omega)
+  · by_cases h100:k<100
+    · exact checkKeyRange56_at 50 50 k locTable56_ok_1 (by omega) (by omega)
+    · exact checkKeyRange56_at 50 100 k locTable56_ok_2 (by omega) (by omega)
+theorem locMinPack56_sound {pz pd z ek d sc20 f:ℕ} {y:List ℕ} {U:List (List ℕ)} {P:List (List ℕ)} {rest:List (List (List ℕ))}
+    (hpz:pz<=4) (hpd1:1<=pd) (hpd6:pd<=6) (hz:z<=4) (hek:ek<6) (hd:d<=6)
+    (hf:(z=0->f=1\/f=2)/\(1<=z->f=0))
+    (hy:PermW 8 y) (hU:∀ u∈U,PermW 8 u)
+    (hseed:SeedMatch pz pd z y U)
+    (hloc:LocChain 56 y U sc20 f z (P::rest))
+    (hP:P=pieceWords (seam8W y ek) (7 - d)) :
+    Nat.land (Nat.shiftRight (locMinPack56 (pz*30+(pd - 1)*5+z)) (7*(7*ek+d))) 127<=sc20:=by
+  by_contra hlt
+  have hkey_lt:pz*30+(pd - 1)*5+z<150:=by omega
+  have hck:=checkKey56_ok hkey_lt
+  unfold checkKey56 at hck;dsimp only at hck
+  have hdiv:Nat.div (pz*30+(pd - 1)*5+z) 30=pz:=
+    show (pz*30+(pd - 1)*5+z) / 30=pz by omega
+  have hmod:Nat.mod (pz*30+(pd - 1)*5+z) 30=(pd - 1)*5+z:=
+    show (pz*30+(pd - 1)*5+z)%30=(pd - 1)*5+z by omega
+  have hpd_eq:Nat.add (Nat.div ((pd - 1)*5+z) 5) 1=pd:=
+    show ((pd - 1)*5+z) / 5+1=pd by omega
+  have hz_eq:Nat.mod ((pd - 1)*5+z) 5=z:=
+    show ((pd - 1)*5+z)%5=z by omega
+  rw [hdiv,hmod,hpd_eq,hz_eq] at hck
+  rcases hseed with ⟨u0,T,hu0,hss,hT⟩
+  rw [hss] at hck;dsimp only at hck
+  set thr:=Nat.land (Nat.shiftRight (locMinPack56 (pz*30+(pd - 1)*5+z)) (7*(7*ek+d))) 127
+  have hthr_pos:0<thr:=by omega
+  obtain ⟨sc_thr,hthr_eq⟩:∃ sc_thr,thr=sc_thr+1:=⟨thr - 1,by omega⟩
+  have hsc_le:sc20<=sc_thr:=by omega
+  have hdead:checkOneMoveDead56 (enc8 (y.map (relab u0))) T (sel(Nat.beq z 0,2,0)) z ek d (sc_thr+1)=true:=by
+    rw [←hthr_eq]
+    unfold checkAllMoves56 at hck
+    simp only [Bool.and_eq_true] at hck
+    have hEk :
+        (let c:=fun d =>
+          checkOneMoveDead56 (enc8 (y.map (relab u0))) T (sel(Nat.beq z 0,2,0)) z ek d
+            (Nat.land (Nat.shiftRight (locMinPack56 (pz*30+(pd - 1)*5+z)) (Nat.mul 7 (Nat.add (Nat.mul 7 ek) d))) 127)
+        c 0&&c 1&&c 2&&c 3&&c 4&&c 5&&c 6)=true:=by
+      have:ek=0\/ek=1\/ek=2\/ek=3\/ek=4\/ek=5:=by omega
+      rcases this with rfl | rfl | rfl | rfl | rfl | rfl
+      · simpa only [Bool.and_eq_true] using hck.1.1.1.1.1
+      · simpa only [Bool.and_eq_true] using hck.1.1.1.1.2
+      · simpa only [Bool.and_eq_true] using hck.1.1.1.2
+      · simpa only [Bool.and_eq_true] using hck.1.1.2
+      · simpa only [Bool.and_eq_true] using hck.1.2
+      · simpa only [Bool.and_eq_true] using hck.2
+    simp only [Bool.and_eq_true] at hEk
+    have:d=0\/d=1\/d=2\/d=3\/d=4\/d=5\/d=6:=by omega
+    rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact hEk.1.1.1.1.1.1
+    · exact hEk.1.1.1.1.1.2
+    · exact hEk.1.1.1.1.2
+    · exact hEk.1.1.1.2
+    · exact hEk.1.1.2
+    · exact hEk.1.2
+    · exact hEk.2
+  set f_tbl:=sel(Nat.beq z 0,2,0)
+  have hf_rel:f=f_tbl\/(f=1/\f_tbl=2):=by
+    by_cases hz0:z=0
+    · have hft:f_tbl=2:=by dsimp only [f_tbl];rw [hz0];rfl
+      rw [hft];rcases hf.1 hz0 with rfl | rfl;exact Or.inr ⟨rfl,rfl⟩;exact Or.inl rfl
+    · have hft:f_tbl=0:=by dsimp only [f_tbl];rw [N8Line1Local.cond_rec,beq_false_ne hz0];rfl
+      rw [hft,hf.2 (by omega)];exact Or.inl rfl
+  have hloc':=locChain_relabel hu0 hy hU (locChain_mono hsc_le hf_rel hloc)
+  have hP'_eq:P.map (List.map (relab u0))=pieceWords (seam8W (y.map (relab u0)) ek) (7 - d):=by
+    rw [hP];unfold pieceWords;rw [List.map_map]
+    apply List.map_congr_left;intro i hi;dsimp only [Function.comp_def]
+    rw [map_pieceBlkW _ _ (permW_seam8W hy ek).2.1 i (by have:=List.mem_range.mp hi;omega),map_seam8W _ _ hy.2.1 ek]
+  have hyr:=hu0.map_relab hy
+  have hUr:∀ u∈U.map (List.map (relab u0)),PermW 8 u:=fun u hu=>by
+    rcases List.mem_map.mp hu with ⟨u1,hu1,rfl⟩;exact hu0.map_relab (hU u1 hu1)
+  have hek_inj:∀ ek'<6,seam8W (y.map (relab u0)) ek'=seam8W (y.map (relab u0)) ek->ek'=ek:=
+    fun ek' hek' hhd_eq=>seam8W_inj hyr hek' hek hhd_eq
+  generalize hft_def:f_tbl=ft at hdead hloc'
+  cases hloc' with
+  | @step0 _ _ _ _ _ ek' _ rest' hek' hP' hnew' hpw' hs5 hf1 hz5 hnext =>
+    have hd_eq:d=0:=by
+      have hlen:=congrArg List.length (hP'.symm.trans hP'_eq)
+      simp [pieceWords] at hlen;omega
+    subst hd_eq
+    have hek_eq:ek'=ek:=hek_inj ek' hek' (by
+      have h1:=congrArg (fun l=>l.headD []) (hP'.symm.trans hP'_eq)
+      simpa [pieceWords,range_succ_cons,pieceBlkW] using h1)
+    subst ek'
+    rcases pushPiece_complete (k:=7) (by omega) (by omega) (permW_seam8W hyr ek) hT hUr
+      (fun w hw u hu=>hnew' w (hP'▸hw) u hu) (hP'▸hpw') with ⟨T',hpp_eq,hT'⟩
+    have hT'':LInv T' (U.map (List.map (relab u0))++P.map (List.map (relab u0))):=hP'▸hT'
+    have hU'':∀ u∈U.map (List.map (relab u0))++P.map (List.map (relab u0)),PermW 8 u:=fun u hu=>by
+      rcases List.mem_append.mp hu with h | h
+      · exact hUr u h
+      · rw [hP'] at h;rcases List.mem_map.mp h with ⟨i,hi,rfl⟩
+        exact permW_pieceBlkW (permW_seam8W hyr ek) (by have:=List.mem_range.mp hi;omega)
+    unfold checkOneMoveDead56 at hdead
+    rw [seam8_enc8 hyr ek] at hdead
+    change (match pushPiece 7 (enc8 (seam8W (y.map (relab u0)) ek)) T with | none=>true | some p=>_)=true at hdead
+    rw [hpp_eq] at hdead;dsimp only at hdead
+    rw [N8Line1Local.cond_rec] at hdead
+    simp only [Nat.beq_refl,Bool.cond_true] at hdead
+    have hbad1:(Nat.ble 1 z&&!(Nat.beq ek 5))=false:=by
+      cases h1z:Nat.ble 1 z with
+      | false=>rfl
+      | true=>rw [hs5 (Nat.le_of_ble_eq_true h1z)];rfl
+    rw [N8Line1Local.cond_rec,hbad1] at hdead;dsimp only [Bool.cond_false] at hdead
+    rw [N8Line1Local.cond_rec,beq_false_ne hf1] at hdead;dsimp only [Bool.cond_false] at hdead
+    rw [N8Line1Local.cond_rec,ble_eq_false_of_lt hz5] at hdead;dsimp only [Bool.cond_false] at hdead
+    have hdfs:=locDfs56_complete 14 ((permW_pieceBlkW (permW_seam8W hyr ek) (by omega)).rotate 7) hU'' hT'' (fun _=>rfl) hnext
+    rw [hdfs] at hdead;cases hdead
+  | @stepPos _ _ _ _ _ ek' d' _ rest' hek' hd'pos hd' hP' hnew' hpw' hcost hf0 hnext =>
+    have hd_eq:d'=d:=by
+      have hlen:=congrArg List.length (hP'.symm.trans hP'_eq)
+      simp [pieceWords] at hlen;omega
+    subst d'
+    have hek_eq:ek'=ek:=hek_inj ek' hek' (by
+      have h1:=congrArg (fun l=>l.headD []) (hP'.symm.trans hP'_eq)
+      cases hm:7 - d with
+      | zero=>omega
+      | succ m=>rw [hm] at h1;simpa [pieceWords,range_succ_cons,pieceBlkW] using h1)
+    subst ek'
+    rcases pushPiece_complete (k:=7 - d) (by omega) (by omega) (permW_seam8W hyr ek) hT hUr
+      (fun w hw u hu=>hnew' w (hP'▸hw) u hu) (hP'▸hpw') with ⟨T',hpp_eq,hT'⟩
+    have hT'':LInv T' (U.map (List.map (relab u0))++P.map (List.map (relab u0))):=hP'▸hT'
+    have hU'':∀ u∈U.map (List.map (relab u0))++P.map (List.map (relab u0)),PermW 8 u:=fun u hu=>by
+      rcases List.mem_append.mp hu with h | h
+      · exact hUr u h
+      · rw [hP'] at h;rcases List.mem_map.mp h with ⟨i,hi,rfl⟩
+        exact permW_pieceBlkW (permW_seam8W hyr ek) (by have:=List.mem_range.mp hi;omega)
+    unfold checkOneMoveDead56 at hdead
+    rw [seam8_enc8 hyr ek] at hdead
+    simp only [Nat.sub_eq] at hdead
+    rw [hpp_eq] at hdead;dsimp only at hdead
+    rw [N8Line1Local.cond_rec,beq_false_ne (by omega:d≠0)] at hdead;dsimp only [Bool.cond_false] at hdead
+    rw [N8Line1Local.cond_rec,ble_eq_false_of_lt (by simpa [Nat.add_eq,Nat.mul_eq] using hcost)] at hdead
+    dsimp only [Bool.cond_false] at hdead
+    rw [show 7 - d - 1=6 - d by omega] at hdead
+    have hdfs:=locDfs56_complete 14 ((permW_pieceBlkW (permW_seam8W hyr ek) (by omega)).rotate 7) hU'' hT'' (fun h=>by omega) hnext
+    rw [N8Line1Local.cond_rec] at hdead
+    by_cases hft0:ft=0
+    · rw [hft0] at hdead hnext hdfs
+      simp only [Nat.beq_refl,Bool.cond_true] at hdead
+      rcases hf0 hft0 with ⟨hza,hd1⟩
+      have hz_eq:(sel(Nat.ble 2 z,28,26))=if 2<=z then 28 else 26:=by
+        rw [N8Line1Local.cond_rec]
+        by_cases h2:2<=z
+        · rw [Nat.ble_eq.mpr h2];simp [h2]
+        · rw [ble_eq_false_of_lt (by omega)];simp [h2]
+      rw [N8Line1Local.cond_rec,hz_eq,ble_eq_false_of_lt hza] at hdead;dsimp only [Bool.cond_false] at hdead
+      rw [N8Line1Local.cond_rec] at hdead
+      by_cases hdeq1:d=1
+      · subst hdeq1
+        simp only [Nat.beq_refl,Bool.cond_true] at hdead
+        have h26:=hd1 rfl
+        rw [N8Line1Local.cond_rec,ble_eq_false_of_lt (by simpa [Nat.add_eq,Nat.sub_eq,Nat.mul_eq] using h26)] at hdead
+        dsimp only [Bool.cond_false] at hdead
+        simp only [show ¬ (2:ℕ)<=1 by omega,↓reduceIte] at hdfs
+        change !locDfs56 14 _ T' (sc_thr+4 - 9*1) 1 0=true at hdead
+        rw [hdfs] at hdead;cases hdead
+      · rw [beq_false_ne hdeq1] at hdead;dsimp only [Bool.cond_false] at hdead
+        simp only [show 2<=d by omega,↓reduceIte] at hdfs
+        change !locDfs56 14 _ T' (sc_thr+4 - 9*d) 2 0=true at hdead
+        rw [hdfs] at hdead;cases hdead
+    · rw [beq_false_ne hft0] at hdead;dsimp only [Bool.cond_false] at hdead
+      have hsel:(sel(Nat.ble 2 d,2,ft))=if 2<=d then 2 else ft:=by
+        rw [N8Line1Local.cond_rec]
+        by_cases h2:2<=d
+        · rw [Nat.ble_eq.mpr h2];simp [h2]
+        · rw [ble_eq_false_of_lt (by omega)];simp [h2]
+      rw [hsel] at hdead
+      simp only [hft0,↓reduceIte] at hdfs
+      change !locDfs56 14 _ T' (sc_thr+4 - 9*d) (if 2<=d then 2 else ft) 0=true at hdead
+      rw [hdfs] at hdead;cases hdead
+noncomputable def checkLocMinLe56 : Bool :=
+  (List.range 150).all fun k =>
+    let a := locMinPack k; let b := locMinPack56 k
+    (List.range 42).all fun m =>
+      let ta := Nat.land (Nat.shiftRight a (7 * m)) 127
+      let tb := Nat.land (Nat.shiftRight b (7 * m)) 127
+      Nat.ble ta tb || Nat.ble 52 tb
+theorem locMinPack_le_56_ok : checkLocMinLe56 = true := by decide +kernel
+theorem locMinPack_of_loc56 {pz pd z ek d sc20 f:ℕ} {y:List ℕ} {U:List (List ℕ)} {P:List (List ℕ)} {rest:List (List (List ℕ))}
+    (hpz:pz<=4) (hpd1:1<=pd) (hpd6:pd<=6) (hz:z<=4) (hek:ek<6) (hd:d<=6)
+    (hf:(z=0->f=1\/f=2)/\(1<=z->f=0))
+    (hy:PermW 8 y) (hU:∀ u∈U,PermW 8 u)
+    (hseed:SeedMatch pz pd z y U)
+    (hloc:LocChain 56 y U sc20 f z (P::rest))
+    (hP:P=pieceWords (seam8W y ek) (7 - d))
+    (h52:sc20<52) :
+    Nat.land (Nat.shiftRight (locMinPack (pz*30+(pd - 1)*5+z)) (7*(7*ek+d))) 127<=sc20:=by
+  have h56:=locMinPack56_sound hpz hpd1 hpd6 hz hek hd hf hy hU hseed hloc hP
+  have hk:pz*30+(pd - 1)*5+z<150:=by omega
+  have hm:7*ek+d<42:=by omega
+  have h1:=List.all_eq_true.mp (List.all_eq_true.mp locMinPack_le_56_ok _ (List.mem_range.mpr hk)) _ (List.mem_range.mpr hm)
+  simp only [Bool.or_eq_true] at h1
+  rcases h1 with hle | hge
+  · exact le_trans (Nat.le_of_ble_eq_true hle) h56
+  · have:=Nat.le_of_ble_eq_true hge;omega
 theorem nat_rec_range {P:ℕ->Bool}:∀ cnt start k,
     @Nat.rec (fun _=>ℕ->Bool) (fun _=>true) (fun _ ih i=>P i&&ih (Nat.add i 1)) cnt start=true →
     start<=k->k<start+cnt->P k=true
@@ -2033,14 +2383,14 @@ theorem fastMode_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {Ps
     (hsc:sc20<fastMax (pz*6+(pd - 1)))
     (hy:PermW 8 y) (hU:∀ u∈U,PermW 8 u)
     (hseed:SeedMatch pz pd 0 y U)
-    (hloc:LocChain y U sc20 2 0 Ps) :
+    (hloc:LocChain 56 y U sc20 2 0 Ps) :
     ∃ z,∃ d,∃ rest:List (List (List ℕ)),1 ≤ z/\z ≤ 4/\(d=2\/d=3) ∧
       (∀ w∈macroWords y z d,∀ u∈U,¬ u ~r w) ∧
       List.Pairwise (fun a b=>¬ a ~r b) (macroWords y z d) ∧
       Nat.land (Nat.land (Nat.shiftRight fsLut8 (Nat.shiftLeft (Nat.add (Nat.shiftLeft (pz*6+(pd - 1)) 6) sc20) 3)) 255)
         (Nat.shiftLeft 1 (if d=2 then z - 1 else z+3))≠0 ∧
       Ps=macroPieces y z d++rest ∧
-      LocChain (stepZ_D_W z d y) (U++macroWords y z d) (sc20+4*z+4 - 9*d) 2 0 rest:=by
+      LocChain 56 (stepZ_D_W z d y) (U++macroWords y z d) (sc20+4*z+4 - 9*d) 2 0 rest:=by
   set idx:=pz*6+(pd - 1)
   have hidx:idx<30:=by omega
   have hfm27:fastMax idx<=27:=fastMax_le_27 hidx
@@ -2052,13 +2402,13 @@ theorem fastMode_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {Ps
       (∀ w∈zeroChainWords y z,∀ u∈U,¬ u ~r w) →
       List.Pairwise (fun a b=>¬ a ~r b) (zeroChainWords y z) →
       SeedMatch pz pd z (stepZPowW z y) (U++zeroChainWords y z) →
-      LocChain (stepZPowW z y) (U++zeroChainWords y z) (sc20+4*z) (if z=0 then 2 else 0) z rest0 →
+      LocChain 56 (stepZPowW z y) (U++zeroChainWords y z) (sc20+4*z) (if z=0 then 2 else 0) z rest0 →
       ∃ z',∃ d,∃ rest:List (List (List ℕ)),1 ≤ z'/\z' ≤ 4/\(d=2\/d=3) ∧
         (∀ w∈macroWords y z' d,∀ u∈U,¬ u ~r w) ∧
         List.Pairwise (fun a b=>¬ a ~r b) (macroWords y z' d) ∧
         Nat.land (expectedFsFwd8 idx sc20) (Nat.shiftLeft 1 (if d=2 then z' - 1 else z'+3))≠0 ∧
         zeroChainPieces y z++rest0=macroPieces y z' d++rest ∧
-        LocChain (stepZ_D_W z' d y) (U++macroWords y z' d) (sc20+4*z'+4 - 9*d) 2 0 rest:=by
+        LocChain 56 (stepZ_D_W z' d y) (U++macroWords y z' d) (sc20+4*z'+4 - 9*d) 2 0 rest:=by
     intro k;induction k with
     | zero =>
       intro z _ hzk ht0 _ _ _ _
@@ -2085,8 +2435,8 @@ theorem fastMode_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {Ps
       cases hlocZ with
       | done h62=>omega
       | @step0 _ _ _ _ _ ek P rest hek hP hnewP hpwP hs5 hf1 hz5 hnext =>
-        have hthr:=locMinPack_sound hpz hpd1 hpd6 hz4 hek (by omega:0<=6) hf_cond hyz hUz hseedZ
-          (LocChain.step0 hek hP hnewP hpwP hs5 hf1 hz5 hnext) hP
+        have hthr:=locMinPack_of_loc56 hpz hpd1 hpd6 hz4 hek (by omega:0<=6) hf_cond hyz hUz hseedZ
+          (LocChain.step0 hek hP hnewP hpwP hs5 hf1 hz5 hnext) hP (by omega)
         have hek5:ek=5:=by
           by_contra hne
           have hge:=hnf hlim_pos ek hek 0 (by omega) (Or.inl hne)
@@ -2116,7 +2466,7 @@ theorem fastMode_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {Ps
         have hseed':SeedMatch pz pd (z+1) (stepZPowW (z+1) y) (U++zeroChainWords y (z+1)):=by
           rw [←hstep1,hzc_succ,hP_eq,← List.append_assoc]
           exact seedMatch_stepZ hyz hUz hseedZ (hP_eq▸hnewP) (hP_eq▸hpwP)
-        have hnext':LocChain (stepZPowW (z+1) y) (U++zeroChainWords y (z+1))
+        have hnext':LocChain 56 (stepZPowW (z+1) y) (U++zeroChainWords y (z+1))
             (sc20+4*(z+1)) (if z+1=0 then 2 else 0) (z+1) rest:=by
           rw [hzc_succ,← List.append_assoc,show sc20+4*(z+1)=sc20+4*z+4 by omega,
               show (if z+1=0 then 2 else 0)=0 by simp]
@@ -2127,8 +2477,8 @@ theorem fastMode_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {Ps
         refine ⟨z',d,rest',hz1',hz4',hd',hnew',hpw',hbit',?_,hloc'⟩
         simpa [hzp_succ,List.append_assoc] using hps'
       | @stepPos _ _ _ _ _ ek d P rest hek hdpos hd hP hnewP hpwP hcost hf0 hnext =>
-        have hthr:=locMinPack_sound hpz hpd1 hpd6 hz4 hek hd hf_cond hyz hUz hseedZ
-          (LocChain.stepPos hek hdpos hd hP hnewP hpwP hcost hf0 hnext) hP
+        have hthr:=locMinPack_of_loc56 hpz hpd1 hpd6 hz4 hek hd hf_cond hyz hUz hseedZ
+          (LocChain.stepPos hek hdpos hd hP hnewP hpwP hcost hf0 hnext) hP (by omega)
         have hek5_d:ek=5/\(d=2\/d=3):=by
           by_contra hbad
           have hcond:ek≠5\/(d≠0/\d≠2/\d≠3):=by
@@ -2248,7 +2598,7 @@ theorem safeMac_contra :
       pz<=4->1<=pd->pd<=6->sc20<64 →
       PermW 8 y->(∀ u∈U,PermW 8 u)->HistValid hist U →
       SeedMatch pz pd 0 y U →
-      LocChain y U sc20 2 0 Ps →
+      LocChain 56 y U sc20 2 0 Ps →
       SafeMac fuel (Nat.lor (Nat.shiftLeft (pz*6+(pd - 1)) 6) sc20) (enc8 y) hist →
       False
   | 0,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,h=>False.elim h
@@ -2722,7 +3072,7 @@ theorem allPats_bounds_ok:checkAllPatsBounds=true:=by decide +kernel
 theorem dfa_prune_contra {e19 sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {Ps:List (List (List ℕ))}
     (hy:PermW 8 y) (hU:∀ u∈U,PermW 8 u)
     (hinv:DfaInv e19 y U) (hlt:sc20<Nat.shiftRight e19 14)
-    (hloc:LocChain y U sc20 2 0 Ps):False:=by
+    (hloc:LocChain 56 y U sc20 2 0 Ps):False:=by
   set q:=Nat.land e19 16383
   have hms_pos:0<dfaMinSc q:=by rw [←hinv.2.1];omega
   have hchk:=dfaMinSc_at hinv.1
@@ -3249,14 +3599,14 @@ theorem hybZ1_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {P0:Li
     (hy:PermW 8 y) (hU:∀ u∈U,PermW 8 u)
     (hseed:SeedMatch pz pd 0 y U)
     (hP0:P0=pieceWords (seam5W y) 7)
-    (hloc:LocChain y U sc20 2 0 (P0::rest0)) :
+    (hloc:LocChain 56 y U sc20 2 0 (P0::rest0)) :
     ∃ z,∃ d,∃ rest:List (List (List ℕ)),1 ≤ z/\z ≤ 4/\(d=2\/d=3) ∧
       (∀ w∈macroWords y z d,∀ u∈U,¬ u ~r w) ∧
       List.Pairwise (fun a b=>¬ a ~r b) (macroWords y z d) ∧
       Nat.land (Nat.land (Nat.shiftRight fsLut8 (Nat.shiftLeft (Nat.add (Nat.shiftLeft (pz*6+(pd - 1)) 6) sc20) 3)) 255)
         (Nat.shiftLeft 1 (if d=2 then z - 1 else z+3))≠0 ∧
       P0::rest0=macroPieces y z d++rest ∧
-      LocChain (stepZ_D_W z d y) (U++macroWords y z d) (sc20+4*z+4 - 9*d) 2 0 rest:=by
+      LocChain 56 (stepZ_D_W z d y) (U++macroWords y z d) (sc20+4*z+4 - 9*d) 2 0 rest:=by
   set idx:=pz*6+(pd - 1)
   have hidx:idx<30:=by omega
   have hfz32:fastZ1Max idx<=32:=fastZ1Max_le_32 hidx
@@ -3269,8 +3619,8 @@ theorem hybZ1_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {P0:Li
       (z=4->Nat.land (Nat.land (Nat.shiftRight mz 35) 127) 1=0):=
     fun z hz1 hz4=>fastZ1Max_props hidx h8 hlt hz1 hz4
   have ht0_0:Nat.land (Nat.shiftRight (fastPack idx) (7+21*0)) 127<=sc20+4*0:=by
-    have ht:=locMinPack_sound hpz hpd1 hpd6 (by omega:0<=4) (by omega:5<6) (by omega:0<=6)
-      ⟨fun _=>Or.inr rfl,fun h=>by omega⟩ hy hU hseed hloc hP0
+    have ht:=locMinPack_of_loc56 hpz hpd1 hpd6 (by omega:0<=4) (by omega:5<6) (by omega:0<=6)
+      ⟨fun _=>Or.inr rfl,fun h=>by omega⟩ hy hU hseed hloc hP0 (by omega)
     have ⟨ht0_eq,_,_,_⟩:=fastPack_props hpz hpd1 hpd6 (by omega:0<=4)
     rw [ht0_eq];simpa using ht
   cases hloc with
@@ -3298,13 +3648,13 @@ theorem hybZ1_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {P0:Li
         (∀ w∈zeroChainWords y z,∀ u∈U,¬ u ~r w) →
         List.Pairwise (fun a b=>¬ a ~r b) (zeroChainWords y z) →
         SeedMatch pz pd z (stepZPowW z y) (U++zeroChainWords y z) →
-        LocChain (stepZPowW z y) (U++zeroChainWords y z) (sc20+4*z) 0 z restZ →
+        LocChain 56 (stepZPowW z y) (U++zeroChainWords y z) (sc20+4*z) 0 z restZ →
         ∃ z',∃ d,∃ rest:List (List (List ℕ)),1 ≤ z'/\z' ≤ 4/\(d=2\/d=3) ∧
           (∀ w∈macroWords y z' d,∀ u∈U,¬ u ~r w) ∧
           List.Pairwise (fun a b=>¬ a ~r b) (macroWords y z' d) ∧
           Nat.land (expectedFsFwd8 idx sc20) (Nat.shiftLeft 1 (if d=2 then z' - 1 else z'+3))≠0 ∧
           zeroChainPieces y z++restZ=macroPieces y z' d++rest ∧
-          LocChain (stepZ_D_W z' d y) (U++macroWords y z' d) (sc20+4*z'+4 - 9*d) 2 0 rest:=by
+          LocChain 56 (stepZ_D_W z' d y) (U++macroWords y z' d) (sc20+4*z'+4 - 9*d) 2 0 rest:=by
       intro k;induction k with
       | zero=>intro z _ _ hz4 hzk;omega
       | succ k ih =>
@@ -3347,8 +3697,8 @@ theorem hybZ1_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {P0:Li
         cases hlocZ with
         | done h62=>omega
         | @step0 _ _ _ _ _ ek P rest hek hP hnewP hpwP hs5 hf1 hz5 hnext =>
-          have hthr:=locMinPack_sound hpz hpd1 hpd6 hz4 hek (by omega:0<=6) ⟨fun h=>by omega,fun _=>rfl⟩
-            hyz hUz hseedZ (LocChain.step0 hek hP hnewP hpwP hs5 hf1 hz5 hnext) hP
+          have hthr:=locMinPack_of_loc56 hpz hpd1 hpd6 hz4 hek (by omega:0<=6) ⟨fun h=>by omega,fun _=>rfl⟩
+            hyz hUz hseedZ (LocChain.step0 hek hP hnewP hpwP hs5 hf1 hz5 hnext) hP (by omega)
           have hrm:Nat.land (fwdRuleMask (sc20+4*z) 0 0 z 1) (Nat.shiftLeft 1 0)≠0:=
             fwdRuleMask_bit_set (by omega) (by omega) (by omega) (fun _=>⟨rfl,rfl,by omega,hz5⟩) (fun h=>by omega)
           have hsm_bit:=expectedSmFwd_bit_set hpz hpd1 hpd6 hz4 ⟨fun h=>by omega,fun _=>⟨rfl,rfl⟩⟩
@@ -3382,7 +3732,7 @@ theorem hybZ1_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {P0:Li
           have hseed':SeedMatch pz pd (z+1) (stepZPowW (z+1) y) (U++zeroChainWords y (z+1)):=by
             rw [←hstep1,hzc_succ,← List.append_assoc,hP_eq]
             exact seedMatch_stepZ hyz hUz hseedZ (by rwa [←hP_eq]) (by rwa [←hP_eq])
-          have hnext':LocChain (stepZPowW (z+1) y) (U++zeroChainWords y (z+1)) (sc20+4*(z+1)) 0 (z+1) rest:=by
+          have hnext':LocChain 56 (stepZPowW (z+1) y) (U++zeroChainWords y (z+1)) (sc20+4*(z+1)) 0 (z+1) rest:=by
             rw [hzc_succ,← List.append_assoc,show sc20+4*(z+1)=sc20+4*z+4 by omega]
             have hgl:(pieceBlkW (seam8W (stepZPowW z y) 5) 6).rotate 7=stepZPowW (z+1) y:=hstep1
             rwa [←hgl]
@@ -3392,8 +3742,8 @@ theorem hybZ1_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {P0:Li
           refine ⟨z',d,rest',hz1',hz4',hd',hnew',hpw',hbit',?_,hloc'⟩
           simpa [hzp_succ,List.append_assoc] using hps'
         | @stepPos _ _ _ _ _ ek d P rest hek hdpos hd hP hnewP hpwP hcost hf0 hnext =>
-          have hthr:=locMinPack_sound hpz hpd1 hpd6 hz4 hek hd ⟨fun h=>by omega,fun _=>rfl⟩
-            hyz hUz hseedZ (LocChain.stepPos hek hdpos hd hP hnewP hpwP hcost hf0 hnext) hP
+          have hthr:=locMinPack_of_loc56 hpz hpd1 hpd6 hz4 hek hd ⟨fun h=>by omega,fun _=>rfl⟩
+            hyz hUz hseedZ (LocChain.stepPos hek hdpos hd hP hnewP hpwP hcost hf0 hnext) hP (by omega)
           have hrm:Nat.land (fwdRuleMask (sc20+4*z) 0 0 z 1) (Nat.shiftLeft 1 d)≠0:=by
             refine fwdRuleMask_bit_set (by omega) (by omega) hd (fun h=>by omega) ?_
             intro _
@@ -3452,7 +3802,7 @@ theorem hybZ1_decompose {pz pd sc20:ℕ} {y:List ℕ} {U:List (List ℕ)} {P0:Li
             · rw [hmw,List.pairwise_append];exact ⟨hpwZ,hpwP,fun a ha b hb=>hnewP b hb a (List.mem_append_right _ ha)⟩
             · unfold macroPieces;rw [hP,List.append_assoc];rfl
             · rw [hmw,← List.append_assoc];simpa [stepZ_D_W,seam5W] using hnext
-    have hloc1':LocChain (stepZPowW 1 y) (U++zeroChainWords y 1) (sc20+4*1) 0 1 rest0:=by
+    have hloc1':LocChain 56 (stepZPowW 1 y) (U++zeroChainWords y 1) (sc20+4*1) 0 1 rest0:=by
       rw [hzc1,hstep1_0,Nat.mul_one]
       exact hloc1
     rcases hdesc 4 1 rest0 (by omega) (by omega) (by omega)
@@ -3736,7 +4086,7 @@ theorem piecesEndSc_macroPieces {y:List ℕ} {sc20 z d:ℕ} (hd:d<=6) (rest:List
   rw [List.append_assoc,List.singleton_append,hzc,piecesEndSc,pieceWords_length,show 7 - (7 - d)=d by omega]
 inductive FwdChain:List ℕ->List (List ℕ)->ℕ->ℕ->ℕ->ℕ->ℕ->List (List (List ℕ))->Prop where
   | done {y U sc20 zrun} :
-      62<=sc20->sc20<128 →
+      56<=sc20->sc20<128 →
       FwdChain y U sc20 0 0 zrun 1 []
   | step0 {y U sc20 f zrun ek P rest} :
       sc20<128->ek<6 →
@@ -3768,7 +4118,7 @@ theorem fwdChain_sc20_lt {y U sc20 f p01 zrun started Ps}
   | stepPos h128=>exact h128
 theorem fwdChain_to_locChain {y U sc20 f p01 zrun Ps}
     (hf0p:f=0->p01=0)
-    (h:FwdChain y U sc20 f p01 zrun 1 Ps):LocChain y U sc20 f zrun Ps:=by
+    (h:FwdChain y U sc20 f p01 zrun 1 Ps):LocChain 56 y U sc20 f zrun Ps:=by
   generalize hst:(1:ℕ)=st at h
   induction h with
   | done h62=>exact LocChain.done h62
@@ -3930,7 +4280,7 @@ theorem slowFwdM42_eq_true {sc20 f p01 zrun pz pd s5z started:ℕ}
     slowFwdM42 sc20 f p01 zrun pz pd s5z started =
       let pzC:=sel(Nat.ble pz 4,pz,4)
       let fc:=sel(Nat.beq zrun 0,sel(Nat.beq f 2,2,p01),Nat.add zrun 2)
-      smProbe (Nat.add (Nat.shiftLeft (Nat.add (Nat.mul 7 (Nat.add (Nat.mul 6 pzC) (Nat.sub pd 1))) fc) 6) (Nat.sub sc20 8)):=by
+      smProbe56 (Nat.add (Nat.shiftLeft (Nat.add (Nat.mul 7 (Nat.add (Nat.mul 6 pzC) (Nat.sub pd 1))) fc) 6) (Nat.sub sc20 8)):=by
   unfold slowFwdM42;dsimp only;rw [N8Line1Local.cond_rec,huse];rfl
 theorem slowFwdM42_eq_false_0 {sc20 f p01 zrun pz pd s5z started:ℕ}
     (huse:(Nat.beq started 1&&Nat.beq s5z 1&&Nat.ble 1 pd&&Nat.ble pd 6 &&
@@ -3973,6 +4323,151 @@ theorem hyb_mask_extract {m42 ek d:ℕ} (hek:ek<6) (hd:d<=6) (hne:¬ (ek=5/\d=0)
   rw [Nat.testBit_and,Nat.testBit_shiftRight] at hbit
   rw [Nat.testBit_and,Nat.testBit_shiftRight,Nat.testBit_and]
   rw [hyb_mask_bit_set hek hd hne,Bool.and_true];exact hbit
+theorem checkSmCell56_ok {idx fc:ℕ} (hidx:idx<30) (hfc:fc<7):checkSmCell56 idx fc=true:=by
+  have hrow:∀ s,s<=idx->idx<s+5->checkSmRange56 s 5=true->checkSmCell56 idx fc=true:=fun s hs1 hs2 hr=>by
+    unfold checkSmRange56 at hr
+    have h1:=nat_rec_range (P:=fun i=>
+      @Nat.rec (fun _=>Nat->Bool) (fun _=>true)
+        (fun _ ihf fc'=>checkSmCell56 i fc'&&ihf (Nat.add fc' 1)) 7 0) 5 s idx hr hs1 hs2
+    exact nat_rec_range (P:=fun fc'=>checkSmCell56 idx fc') 7 0 fc h1 (by omega) hfc
+  by_cases h5:idx<5
+  · exact hrow 0 (by omega) h5 smLut56_ok_0
+  · by_cases h10:idx<10
+    · exact hrow 5 (by omega) h10 smLut56_ok_1
+    · by_cases h15:idx<15
+      · exact hrow 10 (by omega) h15 smLut56_ok_2
+      · by_cases h20:idx<20
+        · exact hrow 15 (by omega) h20 smLut56_ok_3
+        · by_cases h25:idx<25
+          · exact hrow 20 (by omega) h25 smLut56_ok_4
+          · exact hrow 25 (by omega) (by omega) smLut56_ok_5
+theorem bit_shr_one_iff {m k:ℕ}:
+    Nat.land (Nat.shiftRight m k) 1≠0<->m.testBit k=true:=by
+  constructor
+  · intro h
+    by_contra hf
+    have hfalse:m.testBit k=false:=Bool.eq_false_iff.mpr hf
+    apply h;apply Nat.eq_of_testBit_eq;intro i
+    rw [Nat.zero_testBit];change ((m >>> k) &&& 1).testBit i=false
+    rw [Nat.testBit_and,Nat.testBit_shiftRight]
+    cases i with
+    | zero=>simp [hfalse]
+    | succ j =>
+      have h1:(1:ℕ).testBit (j+1)=false:=
+        Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (by decide:1<2^1) (Nat.pow_le_pow_right (by omega) (by omega)))
+      simp [h1]
+  · intro ht h0
+    have htb:=congrArg (fun n=>n.testBit 0) h0
+    rw [Nat.zero_testBit] at htb
+    change ((m >>> k) &&& 1).testBit 0=false at htb
+    rw [Nat.testBit_and,Nat.testBit_shiftRight] at htb
+    simp [ht] at htb
+theorem smProbe56_bit_set {pz pd sc20 f p01 zrun ek d:ℕ}
+    (hpz:pz<=4) (hpd1:1<=pd) (hpd6:pd<=6) (hz:zrun<=4) (h8:8<=sc20) (h66:sc20<=66)
+    (hf:(zrun=0->(f=2/\p01=0)\/(f=1/\p01=1))/\(1<=zrun->f=0/\p01=0))
+    (hek:ek<6) (hd:d<=6) (hz_ek:d=0->1<=zrun->ek=5)
+    (hrm:Nat.land (fwdRuleMask sc20 f p01 zrun 1) (Nat.shiftLeft 1 d)≠0)
+    (hthr:Nat.land (Nat.shiftRight (locMinPack56 (pz*30+(pd - 1)*5+zrun)) (7*(7*ek+d))) 127<=sc20) :
+    let idx:=pz*6+(pd - 1)
+    let fc:=sel(Nat.beq zrun 0,sel(Nat.beq f 2,2,p01),Nat.add zrun 2)
+    Nat.land (Nat.land (Nat.shiftRight (smProbe56 (Nat.add (Nat.shiftLeft (Nat.add (Nat.mul 7 idx) fc) 6) (Nat.sub sc20 8))) (Nat.mul 7 ek)) 127)
+      (Nat.shiftLeft 1 d)≠0:=by
+  set idx:=pz*6+(pd - 1)
+  set fc:=sel(Nat.beq zrun 0,sel(Nat.beq f 2,2,p01),Nat.add zrun 2)
+  have hfc_eqs:fc<7/\sel(Nat.ble 3 fc,Nat.sub fc 2,0)=zrun/\sel(Nat.ble 3 fc,0,sel(Nat.beq fc 2,2,1))=f/\sel(Nat.beq fc 1,1,0)=p01:=by
+    by_cases hz0:zrun=0
+    · subst hz0
+      rcases hf.1 rfl with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+      · have hfc2:fc=2:=rfl;rw [hfc2];exact ⟨by omega,rfl,rfl,rfl⟩
+      · have hfc1:fc=1:=rfl;rw [hfc1];exact ⟨by omega,rfl,rfl,rfl⟩
+    · rcases hf.2 (by omega) with ⟨rfl,rfl⟩
+      have hfc_z:fc=zrun+2:=by dsimp only [fc];rw [N8Line1Local.cond_rec,beq_false_ne hz0];rfl
+      rw [hfc_z]
+      refine ⟨by omega,?_,?_,?_⟩
+      · rw [N8Line1Local.cond_rec,Nat.ble_eq.mpr (by omega:3<=zrun+2)];simp [Nat.sub_eq]
+      · rw [N8Line1Local.cond_rec,Nat.ble_eq.mpr (by omega:3<=zrun+2)];rfl
+      · rw [N8Line1Local.cond_rec,beq_false_ne (by omega:zrun+2≠1)];rfl
+  have hcell:=checkSmCell56_ok (show idx<30 by omega) hfc_eqs.1
+  unfold checkSmCell56 at hcell;dsimp only at hcell
+  have hdiv:Nat.div idx 6=pz:=show (pz*6+(pd - 1)) / 6=pz by omega
+  have hmod:Nat.add (Nat.mod idx 6) 1=pd:=show (pz*6+(pd - 1))%6+1=pd by omega
+  rw [hdiv,hmod,hfc_eqs.2.1,hfc_eqs.2.2.1,hfc_eqs.2.2.2] at hcell
+  have hsc:=nat_rec_range (P:=fun scOff=>
+    let sc20':=Nat.add scOff 8
+    let m:=smProbe56 (Nat.add (Nat.shiftLeft (Nat.add (Nat.mul 7 idx) fc) 6) scOff)
+    let rm:=fwdRuleMask sc20' f p01 zrun 1
+    let okEk (ek':Nat):Bool:=
+      @Nat.rec (fun _=>Nat->Bool) (fun _=>true)
+        (fun _ ihd d'=>
+          let mm:=Nat.add (Nat.mul 7 ek') d'
+          let thr:=Nat.land (Nat.shiftRight (locMinPack56 (Nat.add (Nat.mul 30 pz) (Nat.add (Nat.mul 5 (Nat.sub pd 1)) zrun))) (Nat.mul 7 mm)) 127
+          let allowed:=Nat.ble thr sc20'&&
+            !(Nat.beq d' 0&&Nat.ble 1 zrun&& !(Nat.beq ek' 5))&&
+            !(Nat.beq (Nat.land (Nat.shiftRight rm d') 1) 0)
+          let got:= !(Nat.beq (Nat.land (Nat.shiftRight m mm) 1) 0)
+          sel(allowed,got,true)&&ihd (Nat.add d' 1)) 7 0
+    okEk 0&&okEk 1&&okEk 2&&okEk 3&&okEk 4&&okEk 5) 59 0 (sc20 - 8) hcell (by omega) (by omega)
+  have hsc_eq:Nat.add (sc20 - 8) 8=sc20:=show sc20 - 8+8=sc20 by omega
+  have hsub_eq:sc20 - 8=Nat.sub sc20 8:=rfl
+  rw [hsc_eq,hsub_eq] at hsc
+  simp only [Bool.and_eq_true] at hsc
+  have hEk : (@Nat.rec (fun _=>Nat->Bool) (fun _=>true)
+    (fun _ ihd d'=>
+      let mm:=Nat.add (Nat.mul 7 ek) d'
+      let thr:=Nat.land (Nat.shiftRight (locMinPack56 (Nat.add (Nat.mul 30 pz) (Nat.add (Nat.mul 5 (Nat.sub pd 1)) zrun))) (Nat.mul 7 mm)) 127
+      let allowed:=Nat.ble thr sc20&&
+        !(Nat.beq d' 0&&Nat.ble 1 zrun&& !(Nat.beq ek 5))&&
+        !(Nat.beq (Nat.land (Nat.shiftRight (fwdRuleMask sc20 f p01 zrun 1) d') 1) 0)
+      let got:= !(Nat.beq (Nat.land (Nat.shiftRight (smProbe56 (Nat.add (Nat.shiftLeft (Nat.add (Nat.mul 7 idx) fc) 6) (Nat.sub sc20 8))) mm) 1) 0)
+      sel(allowed,got,true)&&ihd (Nat.add d' 1)) 7 0) = true := by
+    have h6:ek=0\/ek=1\/ek=2\/ek=3\/ek=4\/ek=5:=by omega
+    rcases h6 with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact hsc.1.1.1.1.1
+    · exact hsc.1.1.1.1.2
+    · exact hsc.1.1.1.2
+    · exact hsc.1.1.2
+    · exact hsc.1.2
+    · exact hsc.2
+  have hd_ok:=nat_rec_range (P:=fun d'=>
+    let mm:=Nat.add (Nat.mul 7 ek) d'
+    let thr:=Nat.land (Nat.shiftRight (locMinPack56 (Nat.add (Nat.mul 30 pz) (Nat.add (Nat.mul 5 (Nat.sub pd 1)) zrun))) (Nat.mul 7 mm)) 127
+    let allowed:=Nat.ble thr sc20&&
+      !(Nat.beq d' 0&&Nat.ble 1 zrun&& !(Nat.beq ek 5))&&
+      !(Nat.beq (Nat.land (Nat.shiftRight (fwdRuleMask sc20 f p01 zrun 1) d') 1) 0)
+    let got:= !(Nat.beq (Nat.land (Nat.shiftRight (smProbe56 (Nat.add (Nat.shiftLeft (Nat.add (Nat.mul 7 idx) fc) 6) (Nat.sub sc20 8))) mm) 1) 0)
+    sel(allowed,got,true)) 7 0 d hEk (by omega) (by omega)
+  have hkey_eq:Nat.add (Nat.mul 30 pz) (Nat.add (Nat.mul 5 (Nat.sub pd 1)) zrun)=pz*30+(pd - 1)*5+zrun:=by
+    simp only [Nat.add_eq,Nat.mul_eq,Nat.sub_eq];omega
+  have hmm_eq:Nat.add (Nat.mul 7 ek) d=7*ek+d:=by simp only [Nat.add_eq,Nat.mul_eq]
+  have h7mm_eq:Nat.mul 7 (7*ek+d)=7*(7*ek+d):=rfl
+  dsimp only at hd_ok
+  rw [hkey_eq,hmm_eq,h7mm_eq] at hd_ok
+  have hall_t:(Nat.ble (Nat.land (Nat.shiftRight (locMinPack56 (pz*30+(pd - 1)*5+zrun)) (7*(7*ek+d))) 127) sc20 &&
+      !(Nat.beq d 0 && Nat.ble 1 zrun && !(Nat.beq ek 5)) &&
+      !(Nat.beq (Nat.land (Nat.shiftRight (fwdRuleMask sc20 f p01 zrun 1) d) 1) 0))=true:=by
+    simp only [Bool.and_eq_true,Bool.not_eq_true']
+    refine ⟨⟨Nat.ble_eq.mpr hthr,?_,⟩,?_⟩
+    · cases hd0:Nat.beq d 0 with
+      | false=>simp
+      | true =>
+        cases hz1:Nat.ble 1 zrun with
+        | false=>simp
+        | true =>
+          have hek5:=hz_ek (Nat.eq_of_beq_eq_true hd0) (Nat.le_of_ble_eq_true hz1)
+          rw [hek5];rfl
+    · apply beq_false_ne
+      exact bit_shr_one_iff.mpr (bit_test_ne_zero.mp hrm)
+  rw [N8Line1Local.cond_rec,hall_t] at hd_ok;dsimp only [Bool.cond_true] at hd_ok
+  have hgot:Nat.land (Nat.shiftRight (smProbe56 (Nat.add (Nat.shiftLeft (Nat.add (Nat.mul 7 idx) fc) 6) (Nat.sub sc20 8))) (7*ek+d)) 1≠0:=
+    ne_of_beq_false0 (by simpa using hd_ok)
+  have htb:=bit_shr_one_iff.mp hgot
+  rw [bit_test_ne_zero]
+  change (((smProbe56 _ >>> (7*ek)) &&& 127).testBit d)=true
+  rw [Nat.testBit_and,Nat.testBit_shiftRight,htb]
+  have h127:(127:ℕ).testBit d=true:=by
+    have:(127:ℕ)=2^7 - 1:=by decide
+    rw [this,Nat.testBit_two_pow_sub_one];exact decide_eq_true (by omega)
+  rw [h127];rfl
 theorem slowFwdM42_bit_set {sc20 f p01 zrun pz pd s5z started ek d:ℕ}
     {y:List ℕ} {U:List (List ℕ)} {P:List (List ℕ)} {rest:List (List (List ℕ))}
     (hpz:pz<=4) (hpd6:pd<=6) (hs5:s5z<=1) (hst:started<=1) (hp01:p01<=1)
@@ -3999,21 +4494,11 @@ theorem slowFwdM42_bit_set {sc20 f p01 zrun pz pd s5z started ek d:ℕ}
     have h66:sc20<=66:=Nat.le_of_ble_eq_true huse.2
     subst hst1;subst hs51
     have hf_r:=hf_rel rfl
-    have hfc_lt:sel(Nat.beq zrun 0,sel(Nat.beq f 2,2,p01),Nat.add zrun 2)<7:=by
-      rw [N8Line1Local.cond_rec]
-      by_cases hz0:zrun=0
-      · rw [hz0,Nat.beq_refl];dsimp only [Bool.cond_true];rw [N8Line1Local.cond_rec]
-        cases Nat.beq f 2<;>simp only [Bool.cond_true,Bool.cond_false]<;>omega
-      · rw [beq_false_ne hz0];dsimp only [Bool.cond_false];simp only [Nat.add_eq];omega
-    have hval:slowFwdM42 sc20 f p01 zrun pz pd 1 1 =
-        expectedSmFwd (pz*6+(pd - 1)) (sel(Nat.beq zrun 0,sel(Nat.beq f 2,2,p01),Nat.add zrun 2)) sc20:=by
-      rw [slowFwdM42_eq_true huse_orig];dsimp only
-      have hpzC:sel(Nat.ble pz 4,pz,4)=pz:=by rw [N8Line1Local.cond_rec,Nat.ble_eq.mpr hpz];rfl
-      have hidx_eq:Nat.add (Nat.mul 6 pz) (Nat.sub pd 1)=pz*6+(pd - 1):=by
-        simp only [Nat.add_eq,Nat.mul_eq,Nat.sub_eq];omega
-      rw [hpzC,hidx_eq]
-      exact smProbe_eq (by omega) hfc_lt h8 h66
-    rw [hval]
+    rw [slowFwdM42_eq_true huse_orig];dsimp only
+    have hpzC:sel(Nat.ble pz 4,pz,4)=pz:=by rw [N8Line1Local.cond_rec,Nat.ble_eq.mpr hpz];rfl
+    have hidx_eq:Nat.add (Nat.mul 6 pz) (Nat.sub pd 1)=pz*6+(pd - 1):=by
+      simp only [Nat.add_eq,Nat.mul_eq,Nat.sub_eq];omega
+    rw [hpzC,hidx_eq]
     have hloc:=fwdChain_to_locChain (fun hf0=>by
       by_cases hz0:zrun=0
       · rcases hf_r.1 hz0 with ⟨h2,_⟩ | ⟨h1,_⟩<;>omega
@@ -4021,10 +4506,8 @@ theorem slowFwdM42_bit_set {sc20 f p01 zrun pz pd s5z started ek d:ℕ}
     have hf_cond:(zrun=0->f=1\/f=2)/\(1<=zrun->f=0):=
       ⟨fun hz0=>by rcases hf_r.1 hz0 with ⟨h2,_⟩ | ⟨h1,_⟩;exact Or.inr h2;exact Or.inl h1,
        fun hz1=>(hf_r.2 hz1).1⟩
-    have hthr:=locMinPack_sound hpz hpd1 hpd6 hz4 hek hd hf_cond hy hU (hseed rfl rfl).2 hloc hP
-    exact expectedSmFwd_bit_set hpz hpd1 hpd6 hz4
-      ⟨fun hz0=>by rcases hf_r.1 hz0 with ⟨h2,hp⟩ | ⟨h1,hp⟩;exact Or.inl ⟨h2,hp⟩;exact Or.inr ⟨h1,by omega⟩,
-       hf_r.2⟩ hek hd hz_ek hrm hthr
+    have hthr:=locMinPack56_sound hpz hpd1 hpd6 hz4 hek hd hf_cond hy hU (hseed rfl rfl).2 hloc hP
+    exact smProbe56_bit_set hpz hpd1 hpd6 hz4 h8 h66 hf_r hek hd hz_ek hrm hthr
   | false =>
     cases hz1:Nat.ble 1 zrun with
     | false =>
@@ -4121,7 +4604,7 @@ theorem fwdWalk_hit :
           (8 ≤ sc20/\sc20<fastZ1Max (pz*6+(pd - 1))/\∃ P0 rest0,Ps=P0::rest0/\P0=pieceWords (seam5W y) 7)) →
         FwdChain y U sc20 2 0 0 1 Ps →
         (SafeFwdPair fuel).1 st yEnc hist →
-        ∃ i<22,∃ hr:HitRec,hits22[i]?=some hr ∧
+        ∃ hr∈hits48All,
           hr.sc20=piecesEndSc sc20 Ps ∧
           histDefSum hr.hist=dAcc+piecesDefSum Ps ∧
           HistValid hr.curHist (U++Ps.flatten) ∧
@@ -4131,7 +4614,7 @@ theorem fwdWalk_hit :
         FwdSlowInv sst yEnc curY0 curHist hist sc20 f p01 zrun pz pd s5z started curLen e19 dAcc y U →
         FwdChain y U sc20 f p01 zrun started Ps →
         (SafeFwdPair fuel).2 sst yEnc curY0 curHist hist →
-        ∃ i<22,∃ hr:HitRec,hits22[i]?=some hr ∧
+        ∃ hr∈hits48All,
           hr.sc20=piecesEndSc sc20 Ps ∧
           histDefSum hr.hist=dAcc+piecesDefSum Ps ∧
           HistValid hr.curHist (U++Ps.flatten) ∧
@@ -4162,7 +4645,7 @@ theorem fwdWalk_hit :
       have hstep_child :
           SafeFwdChild (SafeFwdPair fuel).1 (SafeFwdPair fuel).2
             (Nat.lor (Nat.shiftLeft e19 11) (Nat.lor (Nat.shiftLeft idx 6) sc20)) (enc8 y) hist z d →
-          ∃ i<22,∃ hr:HitRec,hits22[i]?=some hr ∧
+          ∃ hr∈hits48All,
             hr.sc20=piecesEndSc sc20 Ps ∧
             histDefSum hr.hist=dAcc+piecesDefSum Ps ∧
             HistValid hr.curHist (U++Ps.flatten) ∧
@@ -4207,7 +4690,7 @@ theorem fwdWalk_hit :
             else
               (SafeFwdPair fuel).2 (packSlowSt (sc20+4*z+4 - 9*d) 0 2 0 0 z d 1 1 0 (dfaStep a (Nat.land e19 16383)))
                 (enc8 (stepZ_D_W z d y)) 0 0 (pushHist (packMacroEnt (enc8 y) z (7 - d) (inv32 (enc8 y))) hist)) →
-            ∃ i<22,∃ hr:HitRec,hits22[i]?=some hr ∧
+            ∃ hr∈hits48All,
               hr.sc20=piecesEndSc sc20 (macroPieces y z d++rest) ∧
               histDefSum hr.hist=dAcc+piecesDefSum (macroPieces y z d++rest) ∧
               HistValid hr.curHist (U++(macroPieces y z d++rest).flatten) ∧
@@ -4296,10 +4779,10 @@ theorem fwdWalk_hit :
         have hdfa:=(hinv.hs5_1 rfl rfl).2.2.1 hcl0
         exact False.elim (dfa_prune_contra hinv.hyP hinv.hUP hdfa hlt_ms (fwdChain_to_locChain (fun h=>by omega) hfc))
       · cases hfc with
-        | done h62 _ =>
-          have hih:=hhit ⟨rfl,rfl,h62⟩
-          rcases inHits22_spec hih with ⟨i,hi,hr,hget,_,hsc,_,hch,hhi⟩
-          refine ⟨i,hi,hr,hget,by simpa [piecesEndSc] using hsc,
+        | done h56 _ =>
+          have hih:=hhit ⟨rfl,rfl,h56⟩
+          rcases exists_hit48_of_inHits48 hih with ⟨hr,hmem,_,hsc,_,hch,hhi⟩
+          refine ⟨hr,hmem,by simpa [piecesEndSc] using hsc,
             by simpa [piecesDefSum,hhi] using hinv.hhistDef,
             by simpa [hch] using hinv.hcurV,by simpa [hhi] using hinv.hhistV⟩
         | @step0 _ _ _ _ _ ek P rest _ hek hP hnew hpw hs5 hf1 hz5 hnext =>
@@ -4311,7 +4794,7 @@ theorem fwdWalk_hit :
             (FwdChain.step0 hinv.h128 hek hP hnew hpw hs5 hf1 hz5 hnext) hrm
           have hstep_slow:SafeFwdSlowStep (SafeFwdPair fuel).1 (SafeFwdPair fuel).2
               sst yEnc curY0 curHist hist ek (seam8 yEnc ek) 0 →
-              ∃ i<22,∃ hr:HitRec,hits22[i]?=some hr ∧
+              ∃ hr∈hits48All,
                 hr.sc20=piecesEndSc sc20 (P::rest) ∧
                 histDefSum hr.hist=dAcc+piecesDefSum (P::rest) ∧
                 HistValid hr.curHist (U++(P::rest).flatten) ∧
@@ -4392,9 +4875,9 @@ theorem fwdWalk_hit :
                   · rw [hzc_succ,List.pairwise_append]
                     exact ⟨hzc_pw,hpw,fun a ha b hb=>hnew b hb a (hzc_sub a ha)⟩
             have hres:=ihS hinv' hnext hss
-            rcases hres with ⟨i,hi,hr,hget,hsc_r,hdef_r,hcv_r,hhv_r⟩
+            rcases hres with ⟨hr,hmem,hsc_r,hdef_r,hcv_r,hhv_r⟩
             have hPlen:P.length=7:=by rw [hP,pieceWords_length]
-            refine ⟨i,hi,hr,hget,?_,?_,?_,?_⟩
+            refine ⟨hr,hmem,?_,?_,?_,?_⟩
             · simpa [piecesEndSc,hPlen] using hsc_r
             · simpa [piecesDefSum,hPlen] using hdef_r
             · simpa [List.flatten_cons,List.append_assoc] using hcv_r
@@ -4456,7 +4939,7 @@ theorem fwdWalk_hit :
             (FwdChain.stepPos hinv.h128 hek hd1 hd6 hP hnew hpw hst0c hst1c hnext) hrm
           have hstep_slow:SafeFwdSlowStep (SafeFwdPair fuel).1 (SafeFwdPair fuel).2
               sst yEnc curY0 curHist hist ek (seam8 yEnc ek) d →
-              ∃ i<22,∃ hr:HitRec,hits22[i]?=some hr ∧
+              ∃ hr∈hits48All,
                 hr.sc20=piecesEndSc sc20 (P::rest) ∧
                 histDefSum hr.hist=dAcc+piecesDefSum (P::rest) ∧
                 HistValid hr.curHist (U++(P::rest).flatten) ∧
@@ -4696,7 +5179,7 @@ theorem fwdWalk_hit :
                     fun u hu v hv=>hnew v (by rw [hP5,hy_eq];exact hv) u (hzc_sub u hu)⟩
             have hnext':FwdChain ((pieceBlkW (seam8W y ek) (6 - d)).rotate 7) (U++P) nsc nf np01 0 1 rest:=by
               rw [hnf_eq,hnp01_eq];exact hnext
-            have hres:∃ i<22,∃ hr:HitRec,hits22[i]?=some hr ∧
+            have hres:∃ hr∈hits48All,
                 hr.sc20=piecesEndSc nsc rest ∧
                 histDefSum hr.hist=(dAcc+d)+piecesDefSum rest ∧
                 HistValid hr.curHist ((U++P)++rest.flatten) ∧
@@ -4748,9 +5231,9 @@ theorem fwdWalk_hit :
                   by decide,histValid_zero _,hnh_V_Def.1,histDefSum_zero,hnh_V_Def.2,fun h=>by omega,
                   fun _=>⟨fun _=>hnf_rel,fun h=>by omega,rfl⟩,
                   fun _ _=>⟨hd1,hseed',fun _=>hdfa',fun h=>by omega⟩⟩ hnext' hss
-            rcases hres with ⟨i,hi,hr,hget,hsc_r,hdef_r,hcv_r,hhv_r⟩
+            rcases hres with ⟨hr,hmem,hsc_r,hdef_r,hcv_r,hhv_r⟩
             have hPlen:P.length=7 - d:=by rw [hP,pieceWords_length]
-            refine ⟨i,hi,hr,hget,?_,?_,?_,?_⟩
+            refine ⟨hr,hmem,?_,?_,?_,?_⟩
             · simpa [piecesEndSc,hPlen,nsc,show 7 - (7 - d)=d by omega] using hsc_r
             · simpa [piecesDefSum,hPlen,show 7 - (7 - d)=d by omega,Nat.add_assoc] using hdef_r
             · simpa [List.flatten_cons,List.append_assoc] using hcv_r
@@ -4799,7 +5282,7 @@ theorem root02_init_eqs :
 theorem root02_hit {Ps:List (List (List ℕ))}
     (hpw02:List.Pairwise (fun a b=>¬ a ~r b) (zeroChainWords yInit02 2))
     (hfc:FwdChain (stepZPowW 2 yInit02) (zeroChainWords yInit02 2) 28 0 0 2 0 Ps) :
-    ∃ i<22,∃ hr:HitRec,hits22[i]?=some hr ∧
+    ∃ hr∈hits48All,
       hr.sc20=piecesEndSc 28 Ps ∧
       histDefSum hr.hist=piecesDefSum Ps ∧
       HistValid hr.curHist (zeroChainWords yInit02 2++Ps.flatten) ∧
@@ -5838,7 +6321,7 @@ theorem bwChain_sc20_lt {y U sc20 dAcc f zrun started Ps}
   | stepPos h128=>exact h128
 theorem bwChain_to_locChain {y U sc20 dAcc f zrun Ps}
     (h11:11<=sc20)
-    (h:BwChain y U sc20 dAcc f zrun 1 Ps):LocChain y U (sc20 - 3) f zrun Ps:=by
+    (h:BwChain y U sc20 dAcc f zrun 1 Ps):LocChain 62 y U (sc20 - 3) f zrun Ps:=by
   generalize hst:(1:ℕ)=st at h
   induction h with
   | done _ hv =>
@@ -5980,7 +6463,7 @@ theorem bwFastMode_decompose {pz pd sc20 dAcc:ℕ} {y:List ℕ} {U:List (List �
       Ps=macroPieces y z d++rest ∧
       BwChain (stepZ_D_W z d y) (U++macroWords y z d) (sc20+4*z+4 - 9*d) (dAcc+d) 2 0 1 rest:=by
   have hloc:=bwChain_to_locChain (by omega) hbw
-  rcases fastMode_decompose hpz hpd1 hpd6 hsc hy hU hseed hloc with
+  rcases fastMode_decompose hpz hpd1 hpd6 hsc hy hU hseed (locChain_weaken (by omega) hloc) with
     ⟨z,d,rest,hz1,hz4,hd,hnew,hpw,_,hPs,_⟩
   subst hPs
   rcases bwChain_drop_macro hy hz1 hz4 hd hbw with ⟨hokP,hcost,hallZ,hzEnd,hnext⟩
@@ -6110,7 +6593,7 @@ theorem slowBwM42_bit_set {sc20 f zrun pz pd s5z started ek d:ℕ}
     (hloc_info:started=1->s5z=1->1<=pd->zrun<=4 →
       ((zrun=0->f=1\/f=2)/\(1<=zrun->f=0)) ∧
       SeedMatch pz pd zrun y U ∧
-      LocChain y U (sc20 - 3) f zrun (P::rest) ∧
+      LocChain 62 y U (sc20 - 3) f zrun (P::rest) ∧
       P=pieceWords (seam8W y ek) (7 - d)) :
     Nat.land (Nat.land (Nat.shiftRight (slowBwM42 sc20 f zrun pz pd s5z started) (Nat.mul 7 ek)) 127)
       (Nat.shiftLeft 1 d)≠0:=by
@@ -6831,7 +7314,7 @@ theorem flatSegs_cons (Z0 B Z:List ℕ) (tl:List (List ℕ × List ℕ)) :
 theorem flatSegs_append (Z0:List ℕ) (s1 s2:List (List ℕ × List ℕ)) :
     flatSegs Z0 (s1++s2)=flatSegs Z0 s1++(s2.map (fun p=>p.1++p.2)).flatten:=by
   simp [flatSegs,List.append_assoc]
-private structure ValidSegs (Z0:List ℕ) (segs:List (List ℕ × List ℕ)):Prop where
+structure ValidSegs (Z0:List ℕ) (segs:List (List ℕ × List ℕ)):Prop where
   z0_1:1<=Z0.length
   z0_5:Z0.length<=5
   z0_z:∀ z∈Z0,z=0
@@ -7045,7 +7528,7 @@ theorem fiveZero_seg_bound {L:List (List (List ℕ))} {Z0:List ℕ} {segs:List (
     | [_,_,_,_,_],h,_,_ | [_,_,_,_,_,_],h,_,_
     | _::_::_::_::_::_::_::_::_,h,_,_=>simp at h
 theorem exists_last_min {Z0:List ℕ} {segs:List (List ℕ × List ℕ)}
-    (hv:ValidSegs Z0 segs) (hAm:54<=segA Z0 segs segs.length) :
+    (hv:ValidSegs Z0 segs) (hAm:48<=segA Z0 segs segs.length) :
     2<=segs.length ∧
     ∃ k<segs.length,2 ≤ (runZ Z0 segs k).length/\segA Z0 segs k ≤ 20 ∧
       ∀ r,k<r->r<segs.length->2 ≤ (runZ Z0 segs r).length->segA Z0 segs k+1 ≤ segA Z0 segs r:=by
@@ -7157,7 +7640,7 @@ theorem exists_last_min {Z0:List ℕ} {segs:List (List ℕ × List ℕ)}
   exact ⟨k,hkm,hk2,le_trans (hkle j0 hj0m hj0m hj02) hj0le,fun r hr1 hr2 hr2'=>hklast r hr1 hr2 hr2 hr2'⟩
 theorem downward_AC_bounds {L:List (List (List ℕ))} {Z0:List ℕ} {segs:List (List ℕ × List ℕ)}
     (hL:IsWChain 8 L) (hdef:wdef 8 L=flatSegs Z0 segs) (hv:ValidSegs Z0 segs)
-    {k:ℕ} (hk:k<segs.length) (hAm:54<=segA Z0 segs segs.length) (hAk20:segA Z0 segs k<=20)
+    {k:ℕ} (hk:k<segs.length) (hAm:48<=segA Z0 segs segs.length) (hAk20:segA Z0 segs k<=20)
     (hlast:∀ r,k<r->r<segs.length->2 ≤ (runZ Z0 segs r).length->segA Z0 segs k+1 ≤ segA Z0 segs r) :
     (∀ r,k<r->r ≤ segs.length->segA Z0 segs k - 1 ≤ segA Z0 segs r) ∧
     (∀ r,k ≤ r->(hrm:r<segs.length) →
@@ -7579,7 +8062,7 @@ theorem build_fwdChain_segs :
         ((segs[j]'hjm).1.getLast (hv.segAt hjm).1<=4 →
           segA Z0 segs k - 15<=segA Z0 segs j+phi (segs[j]'hjm).1)) →
       (∀ j ≤ segs.length,segA Z0 segs j ≤ 62) →
-      6<=segA Z0 segs k->54<=segA Z0 segs segs.length->segA Z0 segs k<=20 →
+      0<=segA Z0 segs k->48<=segA Z0 segs segs.length->segA Z0 segs k<=20 →
       FwdChain y U sc20 0 0 zrun started Ps
   | [],_,_,_,_,_,_,_,_,_,_,_,_,hne,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_=>absurd rfl hne
   | (B,Z)::tl,r,Z0,segs,P_prev,Ps,y,U,sc20,zrun,started,k,
@@ -7982,7 +8465,7 @@ theorem n8_wchain_line1_zone :
       · exact Or.inl (by omega)
     have hAm54:54<=segA Z0 segs segs.length:=by
       rw [segA_full];rcases hviol_phi with h | ⟨_,h⟩ | ⟨_,h⟩<;>omega
-    obtain ⟨hm2,k,hkm,hk2,hAk20,hlast⟩:=exists_last_min hv hAm54
+    obtain ⟨hm2,k,hkm,hk2,hAk20,hlast⟩:=exists_last_min hv (by omega)
     have hA56:∀ j<segs.length,segA Z0 segs j ≤ 56:=fun j hj=>by
       cases j with
       | zero=>rw [segA_zero,phi_zeros hv.z0_z];have:=hv.z0_5;omega
@@ -8033,7 +8516,7 @@ theorem n8_wchain_line1_zone :
       cases k with
       | zero=>rw [segA_zero,phi_zeros hv.z0_z];simp [runZ] at hk2;omega
       | succ k'=>have:=hSuf56 (k'+1) (by omega) hkm;omega
-    obtain ⟨hA_lo,hC_lo⟩:=downward_AC_bounds hL hdef hv hkm hAm54 hAk20 hlast
+    obtain ⟨hA_lo,hC_lo⟩:=downward_AC_bounds hL hdef hv hkm (by omega) hAk20 hlast
     set Zk:=runZ Z0 segs k
     have hZk_z:∀ z∈Zk,z=0:=by
       dsimp only [Zk]
@@ -8120,8 +8603,23 @@ theorem n8_wchain_line1_zone :
       have hfc:FwdChain (stepZPowW 2 yInit02) (zeroChainWords yInit02 2) 28 0 0 2 0 L_fwd':=
         build_fwdChain_segs (segs.drop k) k Z0 segs Q1 L_fwd' (stepZPowW 2 yInit02) (zeroChainWords yInit02 2)
           28 2 0 k rfl hdrop_ne (le_refl _) hkm hv hCfwd hw_fwd' hQ1gl.symm hUfwd_disj (by omega)
-          (fun _=>⟨rfl,rfl⟩) (fun h=>by omega) (by omega) hA_lo hlast hC_lo hA62 hAk6 hAm54 hAk20
-      obtain ⟨i,hi,hr,hget,hhr_sc,hhr_def,hhr_cur,hhr_hist⟩:=root02_hit (hzc02_eq▸h02pw) hfc
+          (fun _=>⟨rfl,rfl⟩) (fun h=>by omega) (by omega) hA_lo hlast hC_lo hA62 (by omega) (by omega) hAk20
+      obtain ⟨hr48,hhr48_mem,hhr48_sc,hhr48_def,hhr48_cur,hhr48_hist⟩:=root02_hit (hzc02_eq▸h02pw) hfc
+      have hsc48_val:(hr48.sc20:ℤ)=28+segA Z0 segs segs.length - segA Z0 segs k:=by
+        rw [hhr48_sc,piecesEndSc_of_fwdChain (by omega) hfc,hw_fwd']
+        have h1:flatSegs Z0 segs=flatSegs Z0 (segs.take k)++((segs.drop k).map (fun p=>p.1++p.2)).flatten:=by
+          rw [←flatSegs_append,List.take_append_drop]
+        have h2:=congrArg phi h1;rw [phi_append] at h2
+        unfold segA;rw [List.take_length];omega
+      have h62_48:62<=hr48.sc20:=by omega
+      have hIn22:inHits22 hr48.y hr48.sc20 hr48.curLen hr48.curHist hr48.hist=true:=by
+        have hall:=List.all_eq_true.mp hits48_ge62_in_hits22 hr48 hhr48_mem
+        rw [N8Line1Local.cond_rec,Nat.ble_eq.mpr h62_48] at hall;exact hall
+      obtain ⟨i,hi,hr,hget,_,hhr_sc_eq,_,hhr_cur_eq,hhr_hist_eq⟩:=inHits22_spec hIn22
+      have hhr_sc:hr.sc20=piecesEndSc 28 L_fwd':=hhr_sc_eq.trans hhr48_sc
+      have hhr_def:histDefSum hr.hist=piecesDefSum L_fwd':=hhr_hist_eq▸hhr48_def
+      have hhr_cur:HistValid hr.curHist (zeroChainWords yInit02 2++L_fwd'.flatten):=hhr_cur_eq▸hhr48_cur
+      have hhr_hist:HistValid hr.hist (zeroChainWords yInit02 2++L_fwd'.flatten):=hhr_hist_eq▸hhr48_hist
       set U_fwd:=zeroChainWords yInit02 2++L_fwd'.flatten
       have hU_fwd_P:∀ w∈U_fwd,PermW 8 w:=fun w hw=>by
         rcases List.mem_append.mp hw with h1 | h2
@@ -8261,4 +8759,189 @@ theorem n8_line1_zone_sound
   rw [hflat] at hres
   dsimp only [phi] at hres
   exact ⟨by omega,fun h=>by have:=hres.2.1 h;omega,fun h=>by have:=hres.2.2 h;omega⟩
+
+theorem hits48All_dAcc_ok :
+    hits48All.all (fun h => Nat.beq (Nat.shiftRight h.hist 5120) 0 && Nat.beq (histDefSumF 80 h.hist) h.dAcc) = true := by
+  decide +kernel
+
+theorem hit48_histDefSum_eq {hr : Hit48Rec} (hmem : hr ∈ hits48All) :
+    histDefSum hr.hist = hr.dAcc := by
+  have h := List.all_eq_true.mp hits48All_dAcc_ok hr hmem
+  simp only [Bool.and_eq_true] at h
+  have hshr0 : hr.hist / 2 ^ 5120 = 0 := by
+    have := Nat.eq_of_beq_eq_true h.1
+    rwa [shiftRight_eq_div0] at this
+  have hlt : hr.hist < 2 ^ (80 * 64) := by
+    by_contra hge
+    have h1 : 1 ≤ hr.hist / 2 ^ 5120 := (Nat.le_div_iff_mul_le (Nat.pow_pos (by omega))).mpr (by omega)
+    omega
+  rw [histDefSum_eq_fuel 80 hr.hist hlt, ← histDefSumF_eq]
+  exact Nat.eq_of_beq_eq_true h.2
+
+/-- Forward `sc20 >= 56` (`Phi >= 48`) hit extraction for any sandwiched `IsWChain 8`. -/
+theorem n8_wchain_fwd48_hit
+    {L : List (List (List ℕ))} {Z0 : List ℕ} {segs : List (List ℕ × List ℕ)}
+    (hL : IsWChain 8 L) (hdef : wdef 8 L = flatSegs Z0 segs) (hv : ValidSegs Z0 segs)
+    (h48 : 48 ≤ phi (flatSegs Z0 segs)) :
+    ∃ (k : ℕ) (e : List ℕ) (L_pref : List (List (List ℕ))) (P0 P1 : List (List ℕ))
+      (L_fwd : List (List (List ℕ))) (hr : Hit48Rec),
+      k < segs.length ∧ PermW 8 e ∧ L = L_pref ++ [P0, P1] ++ L_fwd ∧
+      P0.length = 7 ∧ P1.length = 7 ∧
+      (∀ hne : P0 ≠ [], P0.head hne = e) ∧
+      hr ∈ hits48All ∧
+      (hr.sc20 : ℤ) = 28 + segA Z0 segs segs.length - segA Z0 segs k ∧
+      segA Z0 segs k ≤ 20 ∧
+      hr.dAcc = (wdef 8 L_fwd).sum ∧
+      HistValid hr.curHist (([P0, P1] ++ L_fwd).flatten.map (List.map (relab e))) ∧
+      HistValid hr.hist (([P0, P1] ++ L_fwd).flatten.map (List.map (relab e))) ∧
+      2 ≤ (runZ Z0 segs k).length ∧
+      wdef 8 (revChain L_pref) = ((runZ Z0 segs k).take ((runZ Z0 segs k).length - 2)).reverse ++ bwRemDef Z0 segs k ∧
+      (∀ j ≤ segs.length, segA Z0 segs j ≤ 56) ∧
+      (∀ j ≤ segs.length, 111 ≤ (flatSegs Z0 (segs.take j)).sum → segA Z0 segs j ≤ 53) := by
+  have hAm48 : 48 ≤ segA Z0 segs segs.length := by rw [segA_full]; exact h48
+  obtain ⟨hm2, k, hkm, hk2, hAk20, hlast⟩ := exists_last_min hv hAm48
+  have hPrefAll : ∀ j ≤ segs.length,
+      segA Z0 segs j ≤ 56 ∧ (111 ≤ (flatSegs Z0 (segs.take j)).sum → segA Z0 segs j ≤ 53) := by
+    intro j hj
+    cases j with
+    | zero =>
+      rw [segA_zero, phi_zeros hv.z0_z]
+      have hzsum : (flatSegs Z0 (segs.take 0)).sum = 0 := by
+        simpa [flatSegs] using ChainC.sum_eq_zero_of_zeros Z0 hv.z0_z
+      have := hv.z0_5; omega
+    | succ j' =>
+      have hflat_eq : flatSegs Z0 segs = flatSegs Z0 (segs.take (j' + 1)) ++
+          ((segs.drop (j' + 1)).map (fun p => p.1 ++ p.2)).flatten := by
+        rw [← flatSegs_append, List.take_append_drop]
+      obtain ⟨L1, L2, hLsp, hw1, _⟩ := list_map_split (hdef.trans hflat_eq)
+      have hres := n8_wchain_line1_zone (flatSegs Z0 (segs.take (j' + 1))).length L1 Z0 (segs.take (j' + 1))
+        (le_refl _) (hL.infix ⟨[], L2, by simp [hLsp]⟩) hw1 (validSegs_take hv (by omega) hj)
+      exact ⟨hres.1, hres.2.2⟩
+  have hA62 : ∀ j ≤ segs.length, segA Z0 segs j ≤ 62 := fun j hj => by have := (hPrefAll j hj).1; omega
+  have hSuf56 : ∀ j, 1 ≤ j → j < segs.length →
+      segA Z0 segs segs.length - segA Z0 segs j + 4 * ((runZ Z0 segs j).length : ℤ) ≤ 56 := fun j hj1 hjm => by
+    have hsp := segs_split_at segs hj1 (by omega)
+    have hflat_eq : flatSegs Z0 segs = (flatSegs Z0 (segs.take (j - 1)) ++ (segs[j - 1]'(by omega)).1) ++
+        flatSegs (segs[j - 1]'(by omega)).2 (segs.drop j) := by
+      conv_lhs => rw [hsp]
+      rw [flatSegs_append, flatSegs_append]; simp [flatSegs, List.append_assoc]
+    obtain ⟨L1, L2, hLsp, _, hw2⟩ := list_map_split (hdef.trans hflat_eq)
+    have hres := (n8_wchain_line1_zone _ L2 _ (segs.drop j) (le_refl _)
+      (hL.infix ⟨L1, [], by simp [hLsp]⟩) hw2 (validSegs_drop hv hj1 hjm)).1
+    rw [segA_suffix (Z0 := Z0) hj1 hjm] at hres
+    have hrun_eq : runZ Z0 segs j = (segs[j - 1]'(by omega)).2 := runZ_pos hj1 (by omega)
+    have hs := hv.segAt (r := j - 1) (by omega)
+    rw [phi_zeros hs.2.2.2.2.2] at hres; rw [hrun_eq]; exact hres
+  have hAk0 : 0 ≤ segA Z0 segs k := by
+    cases k with
+    | zero => rw [segA_zero, phi_zeros hv.z0_z]; simp [runZ] at hk2; omega
+    | succ k' => have := hSuf56 (k' + 1) (by omega) hkm; omega
+  obtain ⟨hA_lo, hC_lo⟩ := downward_AC_bounds hL hdef hv hkm hAm48 hAk20 hlast
+  set Zk := runZ Z0 segs k
+  have hZk_z : ∀ z ∈ Zk, z = 0 := by
+    dsimp only [Zk]
+    by_cases hk0 : k = 0
+    · subst hk0; simpa [runZ] using hv.z0_z
+    · rw [runZ_pos (by omega) (by omega)]; exact (hv.segAt (r := k - 1) (by omega)).2.2.2.2.2
+  set Zk_left := Zk.take (Zk.length - 2)
+  have hZk_sp : Zk = Zk_left ++ [0, 0] := by
+    have h1 := (List.take_append_drop (Zk.length - 2) Zk).symm
+    have h2 : (Zk.drop (Zk.length - 2)).length = 2 := by simp; omega
+    match hd : Zk.drop (Zk.length - 2) with
+    | [a, b] =>
+      have ha := hZk_z a (List.mem_of_mem_drop (by rw [hd]; exact List.mem_cons_self))
+      have hb := hZk_z b (List.mem_of_mem_drop (by rw [hd]; exact List.mem_cons_of_mem _ List.mem_cons_self))
+      subst ha; subst hb; rw [hd] at h1; exact h1
+    | [] | [_] | _ :: _ :: _ :: _ => simp [hd] at h2
+  have hpref_eq : flatSegs Z0 (segs.take k) = (Zk_left.reverse ++ bwRemDef Z0 segs k).reverse ++ [0, 0] := by
+    have h1 := congrArg List.reverse (runZ_append_bwRemDef Z0 segs k (by omega))
+    rw [List.reverse_reverse, List.reverse_append, List.reverse_reverse] at h1
+    rw [← h1]; dsimp only [Zk] at hZk_sp
+    rw [hZk_sp, List.reverse_append, List.reverse_reverse, List.append_assoc]
+  have hM_sp : wdef 8 L = (Zk_left.reverse ++ bwRemDef Z0 segs k).reverse ++
+      ([0, 0] ++ ((segs.drop k).map (fun p => p.1 ++ p.2)).flatten) := by
+    rw [hdef, ← List.take_append_drop k segs, flatSegs_append, hpref_eq]; simp [List.append_assoc]
+  obtain ⟨L_pref, L_02fwd, hLsp1, hw_pref, hw_02fwd⟩ := list_map_split hM_sp
+  obtain ⟨L_02, L_fwd, hLsp2, hw_02, hw_fwd⟩ := list_map_split hw_02fwd
+  have h02len : L_02.length = 2 := by have := congrArg List.length hw_02; simp at this; exact this
+  match L_02, h02len, hw_02, hLsp2 with
+  | [P0, P1], _, hw_02, hLsp2 =>
+    have hL_all : L = L_pref ++ [P0, P1] ++ L_fwd := by rw [hLsp1, hLsp2]; simp [List.append_assoc]
+    have hne0 := hL.pieces_ne P0 (by rw [hL_all]; simp)
+    set e := P0.head hne0
+    have he : PermW 8 e := hL.words P0 (by rw [hL_all]; simp) e (List.head_mem hne0)
+    set L' := relabChain e L
+    have hL' : IsWChain 8 L' := hL.relabel he
+    set L_pref' := relabChain e L_pref
+    set Q0 := P0.map (List.map (relab e))
+    set Q1 := P1.map (List.map (relab e))
+    set L_fwd' := relabChain e L_fwd
+    have hL'_sp : L' = L_pref' ++ [Q0, Q1] ++ L_fwd' := by simp [L', L_pref', Q0, Q1, L_fwd', relabChain, hL_all]
+    have hQ0ne := hL'.pieces_ne Q0 (by rw [hL'_sp]; simp)
+    have hQ1ne := hL'.pieces_ne Q1 (by rw [hL'_sp]; simp)
+    have hP07 : P0.length = 7 := by
+      have h1 : 7 - P0.length = 0 := (List.cons.inj hw_02).1
+      have h2 := hL.size_le P0 (by rw [hL_all]; simp); omega
+    have hP17 : P1.length = 7 := by
+      have h1 : 7 - P1.length = 0 := (List.cons.inj (List.cons.inj hw_02).2).1
+      have h2 := hL.size_le P1 (by rw [hL_all]; simp); omega
+    have hQ07 : Q0.length = 7 := by simp [Q0, hP07]
+    have hQ17 : Q1.length = 7 := by simp [Q1, hP17]
+    have hQ0hd : Q0.head hQ0ne = List.range' 1 8 := by
+      simp only [Q0, List.head_map]; rw [show P0.head hne0 = e from rfl, map_relab_self he.1, he.2.1]
+    have h02inf : IsWChain 8 [Q0, Q1] := hL'.infix ⟨L_pref', L_fwd', by rw [hL'_sp]⟩
+    have h02pw : List.Pairwise (fun a b => ¬ a ~r b) (Q0 ++ Q1) := by simpa using h02inf.classes
+    have hQ0eq : Q0 = pieceWords (seam5W yInit02) 7 := by
+      rw [root02_init_eqs.2.1, ← hQ0hd, ← hQ07]
+      exact piece_eq_pieceWords Q0 hQ0ne (by omega) (h02inf.words Q0 (by simp)) (h02inf.doors Q0 (by simp))
+        (List.pairwise_append.mp h02pw).1
+    have hQ1hd : Q1.head hQ1ne = seam5W (stepZ1W yInit02) := by
+      rw [two_zeros_seam5 h02inf hQ07 hQ17]
+      have hgl := pieceWords_getLast (seam5W yInit02) 7 (by omega)
+      have : Q0.getLast hQ0ne = pieceBlkW (seam5W yInit02) 6 := by simpa [← hQ0eq] using hgl
+      rw [this]; rfl
+    have hQ1eq : Q1 = pieceWords (seam5W (stepZ1W yInit02)) 7 := by
+      rw [← hQ1hd, ← hQ17]
+      exact piece_eq_pieceWords Q1 hQ1ne (by omega) (h02inf.words Q1 (by simp)) (h02inf.doors Q1 (by simp))
+        (List.pairwise_append.mp h02pw).2.1
+    have hzc02_eq : Q0 ++ Q1 = zeroChainWords yInit02 2 := by
+      rw [hQ0eq, hQ1eq]; simp [zeroChainWords, List.range_succ, stepZPowW]
+    have hQ1gl : (Q1.getLast hQ1ne).rotate 7 = stepZPowW 2 yInit02 := by
+      have hgl := pieceWords_getLast (seam5W (stepZ1W yInit02)) 7 (by omega)
+      have : Q1.getLast hQ1ne = pieceBlkW (seam5W (stepZ1W yInit02)) 6 := by simpa [← hQ1eq] using hgl
+      rw [this]; rfl
+    have hCfwd : IsWChain 8 (Q1 :: L_fwd') := hL'.infix ⟨L_pref' ++ [Q0], [], by rw [hL'_sp]; simp [List.append_assoc]⟩
+    have hUfwd_disj : ∀ w ∈ L_fwd'.flatten, ∀ u ∈ zeroChainWords yInit02 2, ¬ u ~r w := by
+      rw [← hzc02_eq]
+      have hcls := (hL'.infix (L' := [Q0, Q1] ++ L_fwd') ⟨L_pref', [], by rw [hL'_sp]; simp [List.append_assoc]⟩).classes
+      rw [List.flatten_append] at hcls
+      have hpw := List.pairwise_append.mp hcls
+      exact fun w hw u hu => hpw.2.2 u (by simpa using hu) w hw
+    have hw_fwd' : wdef 8 L_fwd' = ((segs.drop k).map (fun p => p.1 ++ p.2)).flatten := by
+      rw [wdef_relabChain]; exact hw_fwd
+    have hdrop_ne : segs.drop k ≠ [] := by intro h; have := congrArg List.length h; simp at this; omega
+    have hfc : FwdChain (stepZPowW 2 yInit02) (zeroChainWords yInit02 2) 28 0 0 2 0 L_fwd' :=
+      build_fwdChain_segs (segs.drop k) k Z0 segs Q1 L_fwd' (stepZPowW 2 yInit02) (zeroChainWords yInit02 2)
+        28 2 0 k rfl hdrop_ne (le_refl _) hkm hv hCfwd hw_fwd' hQ1gl.symm hUfwd_disj (by omega)
+        (fun _ => ⟨rfl, rfl⟩) (fun h => by omega) (by omega) hA_lo hlast hC_lo hA62 hAk0 hAm48 hAk20
+    obtain ⟨hr, hhr_mem, hhr_sc, hhr_def, hhr_cur, hhr_hist⟩ := root02_hit (hzc02_eq ▸ h02pw) hfc
+    have hsc_val : (hr.sc20 : ℤ) = 28 + segA Z0 segs segs.length - segA Z0 segs k := by
+      rw [hhr_sc, piecesEndSc_of_fwdChain (by omega) hfc, hw_fwd']
+      have h1 : flatSegs Z0 segs = flatSegs Z0 (segs.take k) ++ ((segs.drop k).map (fun p => p.1 ++ p.2)).flatten := by
+        rw [← flatSegs_append, List.take_append_drop]
+      have h2 := congrArg phi h1; rw [phi_append] at h2
+      unfold segA; rw [List.take_length]; omega
+    have hdAcc_eq : hr.dAcc = (wdef 8 L_fwd).sum := by
+      rw [← hit48_histDefSum_eq hhr_mem, hhr_def, piecesDefSum_eq, wdef_relabChain]
+    have hUeq : zeroChainWords yInit02 2 ++ L_fwd'.flatten = ([P0, P1] ++ L_fwd).flatten.map (List.map (relab e)) := by
+      rw [← hzc02_eq]
+      simp only [Q0, Q1, L_fwd', relabChain, List.flatten_append, List.flatten_cons, List.flatten_nil,
+        List.append_nil, List.map_append, List.map_flatten]
+    have hrev_pref_w : wdef 8 (revChain L_pref) = Zk_left.reverse ++ bwRemDef Z0 segs k := by
+      change wdef 8 L_pref = _ at hw_pref
+      rw [wdef_revChain, hw_pref, List.reverse_reverse]
+    exact ⟨k, e, L_pref, P0, P1, L_fwd, hr, hkm, he, hL_all, hP07, hP17, fun _ => rfl, hhr_mem,
+      hsc_val, hAk20, hdAcc_eq, hUeq ▸ hhr_cur, hUeq ▸ hhr_hist, hk2, hrev_pref_w,
+      fun j hj => (hPrefAll j hj).1, fun j hj => (hPrefAll j hj).2⟩
+  | [], h, _, _ | [_], h, _, _ | _ :: _ :: _ :: _, h, _, _ => simp at h
 end Superperm.SmallN.N8Line1Sound
