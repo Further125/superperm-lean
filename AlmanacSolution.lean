@@ -4,6 +4,7 @@ import Superperm.Asymptotic.UnconditionalN15R23Beyond65
 import Superperm.Asymptotic.UnconditionalFiniteAndMod0Beyond65
 import Superperm.Asymptotic.UnconditionalMod1Beyond65
 import Superperm.Asymptotic.UnconditionalMod21Beyond65
+import Superperm.Asymptotic.UnconditionalMod3InfBeyond65
 
 namespace AlmanacSubmission
 
@@ -54,5 +55,18 @@ theorem unconditional_mod21_r4_thm4LB :
       Almanac.IsSuperpermutation (21 * q + 13) w →
       Superperm.Parametric.thm4LB (21 * q + 13) (Superperm.Parametric.thm1DR8 q) ≤ (w.length : Int) :=
   Superperm.Asymptotic.UnconditionalMod21Beyond65.unconditional_mod21_r4_thm4LB
+
+/-- Pure-kernel unconditional infinite beyond-#65 family (n = 3m, ALL m >= 5, 1/3 of all integers with zero exceptions, strictly beating Bucciotti #65, Jung #55, Pantone #34, and Halfar #9). -/
+theorem unconditional_mod3_0_beyond65 :
+    ∀ m : Nat, 5 ≤ m →
+      Superperm.Asymptotic.Mod0Potential.halfar9Mod0LB (m - 1) ≤
+        Superperm.Asymptotic.Mod0Potential.pantone34Mod0LB (m - 1) ∧
+      Superperm.Asymptotic.Mod0Potential.pantone34Mod0LB (m - 1) ≤
+        Superperm.Asymptotic.Mod0Potential.bucciotti65Mod0LB (m - 1) ∧
+      Superperm.Asymptotic.Mod0Potential.bucciotti65Mod0LB (m - 1) <
+        (Superperm.Asymptotic.Mod0Potential.boundCMod0 (m - 1) : Int) ∧
+      (∀ w : Almanac.Word (3 * m), Almanac.IsSuperpermutation (3 * m) w →
+        Superperm.Asymptotic.Mod0Potential.boundCMod0 (m - 1) ≤ w.length) :=
+  Superperm.Asymptotic.UnconditionalMod3InfBeyond65.unconditional_mod3_0_beyond65
 
 end AlmanacSubmission
