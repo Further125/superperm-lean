@@ -49,6 +49,18 @@ Then every superpermutation $w$ on $n = 3m$ symbols satisfies
          {(n^2 - 4n + 1)\,q(k) - 2\,R(k)\,(n-1)}
   \right\rceil.
 \end{equation}
+Here $M_0$ is the explicit bijection on $\{1,\dots,s\}$ ($s \ge 14$) defined by
+\begin{equation}
+\label{eq:m0closed}
+  M_0(x) \;=\;
+  \begin{cases}
+    (13,\, 10,\, 14) & \text{for } x = (1,\, 2,\, 3), \\
+    (12,\, 11,\, 8,\, 9) & \text{for } x = (s,\, s-1,\, s-2,\, s-3), \\
+    (6,\, 5,\, 3,\, 1,\, 2) & \text{for } x = (s-5,\, s-6,\, s-8,\, s-9,\, s-10), \\
+    \bigl((x - 1 + \Delta(x)) \bmod s\bigr) + 1 & \text{otherwise, where } \Delta(x) = 10 + (x \bmod 3),
+  \end{cases}
+\end{equation}
+and $R(k) = \mathrm{lcm}_{0 \le i \le 10}\,\mathrm{ord}_{M_0}(s - i)$ is the exact order of $M_0$ (since every orbit meets $\{s - 10, \dots, s\}$).
 \end{theorem}
 
 \noindent\textbf{Exact Lean correspondence.}
