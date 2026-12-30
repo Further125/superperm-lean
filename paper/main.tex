@@ -1,0 +1,121 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+
+\newcommand{\Fthree}{\mathcal{F}_3}
+\newcommand{\lean}[1]{{\normalfont\small\texttt{#1}}}
+\newcommand{\leanpath}[1]{{\normalfont\small\nolinkurl{#1}}}
+\setlength{\emergencystretch}{3em}
+
+\title{An Unconditional Pure-Kernel Superpermutation Lower Bound\\
+Beyond Bucciotti's Bound on All $n \equiv 0 \pmod{3}$ ($n \ge 15$)}
+\author{Further\thanks{GitHub: \href{https://github.com/Further125}{\lean{Further125}}. Repository: \href{https://github.com/Further125/superperm-lean}{\lean{https://github.com/Further125/superperm-lean}}.}}
+\date{December 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present an unconditional, pure-kernel Lean~4.35.0 lower bound on $S(n)$, the minimum length of a superpermutation on $n$ symbols, valid for \emph{every} integer $n = 3m \ge 15$ ($m \ge 5$, one-third of all integers $\ge 15$ with zero exceptions). Since Bucciotti's three-branch general lower bound (\#65 / \lean{L-0044}) holds for $n \ge 13$ and $\{n \ge 13 : n \equiv 0 \pmod{3}\} = \{3m : m \ge 5\}$, our bound strictly dominates \#65---and hence Jung~\#55, Pantone~\#34, and Halfar~\#9---at \emph{every} point of its entire $n \equiv 0 \pmod{3}$ branch. Using the computable period $R(k) = \text{\normalfont\small\texttt{m0Order}}\,k \in [3, (3k+2)^{11}]$ of an explicit closed-form permutation $M_0 = f_a \circ f_c$ ($k = m - 1$), we tighten Bucciotti's slope parameter $T_0(k) = 4k^2 + 5k - 3$ to $T_0(k) - 1/R(k)$ via a $k$-independent $12$-state dual potential automaton. The theorem is stated directly against \leanpath{Almanac.IsSuperpermutation} in \lean{AlmanacSolution.lean} and checked entirely by the Lean~4.35.0 kernel with zero \lean{sorry}, zero \lean{native\_decide}, and only the standard axioms $\{\text{\normalfont\small\texttt{propext}}, \text{\normalfont\small\texttt{Classical.choice}}, \text{\normalfont\small\texttt{Quot.sound}}\}$.
+\end{abstract}
+
+\section{Main Theorem and Exact Lean Mapping}
+
+Write $\Fthree(n) := n! + (n-1)! + (n-2)!$ and $\mathrm{LB}_0(n) := \Fthree(n) + n - 3$ for the classical 4chan/HPV baseline. The entry file \lean{AlmanacSolution.lean} exports a single custom statement in \lean{namespace AlmanacSubmission}, proved unconditionally for all superpermutations under \leanpath{Almanac.IsSuperpermutation}.
+
+\begin{theorem}[Lean: \lean{AlmanacSubmission.unconditional\_mod3\_0\_boundC}]
+\label{thm:mod0}
+For every integer $m \ge 5$, let $n = 3m \ge 15$, $k = m - 1 \ge 4$, $s = n - 1 = 3k + 2 \ge 14$, and let $R(k) := \text{\normalfont\small\texttt{m0Order}}\,k \in [3, s^{11}]$ denote the computable order of the explicit permutation $M_0 = \text{\normalfont\small\texttt{m0Closed}}\,s$ on $\{1, \dots, s\}$. Define
+\[
+  T_0(k) := 4k^2 + 5k - 3, \qquad
+  q(k) := T_0(k)\,R(k) - 1, \qquad
+  \mathrm{top}(k) := (k + 9)\,R(k) + 4.
+\]
+Then every superpermutation $w$ on $n = 3m$ symbols satisfies
+\begin{equation}
+\label{eq:mod0lb}
+  |w| \;\ge\; \mathrm{LB}_{\mathrm{mod0}}(m) \;:=\; \mathrm{LB}_0(n)
+  + \left\lceil
+    \frac{2\,q(k)\bigl((n-2)! - (n-1)\bigr) - 2\,\mathrm{top}(k)}
+         {(n^2 - 4n + 1)\,q(k) - 2\,R(k)\,(n-1)}
+  \right\rceil.
+\end{equation}
+\end{theorem}
+
+\noindent\textbf{Exact Lean correspondence.}
+In \leanpath{Superperm/Asymptotic/Mod0Collisions.lean} and \leanpath{Mod0Potential.lean}:
+\begin{itemize}
+  \item \lean{Mod0Collisions.m0Order k} computes $\mathrm{lcm}_{0 \le i \le 10}\mathrm{ord}_{M_0}(s - i)$ using the explicit permutation \lean{m0Closed s}, with \leanpath{m0Order_bounds} proving $3 \le R(k) \le s^{11}$ and \lean{m0Order 4 = 20}, \lean{m0Order 5 = 24}, \lean{m0Order 6 = 18}, \lean{m0Order 7 = 68}.
+  \item \lean{Mod0Potential.T0Nat k}, \lean{qMod0 k R}, \lean{topMod0 k R}, and \lean{bnMod0 k R} ($= 2q + 2\,\mathrm{top}$) match the parameters above, and \lean{Mod0Potential.boundCMod0 (m - 1)}, defined as \lean{boundC (3*k + 3) (2*R) (bnMod0 k R) (qMod0 k R)}, evaluates literally to the right-hand side of~\eqref{eq:mod0lb} (since $s^2 - 2s - 2 = n^2 - 4n + 1$, and the $2q$ term in \lean{bnMod0} converts $(n-2)! - (n-2)$ in \lean{boundC} to $(n-2)! - (n-1)$).
+  \item In \leanpath{UnconditionalMod3InfBeyond65.lean}, \leanpath{unconditional_mod3_0_boundC} proves~\eqref{eq:mod0lb} directly from \lean{Almanac.IsSuperpermutation (3 * m) w}.
+\end{itemize}
+
+\begin{corollary}[Strict Dominance on 100\% of Bucciotti~\#65's $n \equiv 0 \pmod{3}$ Branch]
+For every $m \ge 5$ ($n = 3m \ge 15$, i.e., every $n \ge 13$ with $n \equiv 0 \pmod{3}$),
+\[
+  L_{\#9}(n) \;\le\; L_{\#34}(n) \;=\; L_{\#55}(n) \;\le\; L_{\#65}(n) \;<\; \mathrm{LB}_{\mathrm{mod0}}(m).
+\]
+Asymptotically, the leading improvement over Bucciotti~\#65 is
+\[
+  \mathrm{LB}_{\mathrm{mod0}}(m) - L_{\#65}(3m)
+  \;\sim\; \frac{4s\,(n-2)!}{R(k)\,T_0(k)^2\,(n^2 - 4n + 1)^2}
+  \;\sim\; \frac{81}{4\,R(k)}\,(n - 9)!,
+\]
+which achieves $\Theta\bigl((n-10)!\bigr)$ whenever $R(k) = \Theta(n)$ (e.g., $+\frac{567}{40}(n-10)!$ on $n = 42q + 15$).
+\end{corollary}
+\noindent Both the full chain $L_{\#9} \le L_{\#34} \le L_{\#65}$ (\leanpath{Mod0Potential.halfar_le_pantone_le_bucciotti65}) and strict dominance $L_{\#65} < \mathrm{LB}_{\mathrm{mod0}}$ for all $m \ge 5$ (\leanpath{Mod0Potential.boundCMod0_strictly_beats_bucciotti65} and \leanpath{UnconditionalMod3InfBeyond65.unconditional_mod3_0_beyond65}) are themselves verified in the Lean~4.35.0 kernel.
+
+\section{Proof Architecture}
+
+The end-to-end pure-kernel proof spans \leanpath{Superperm/Asymptotic/SandwichedCapacity.lean}, \leanpath{ModelChainMacro.lean}, \leanpath{ModelChainExtract.lean}, \leanpath{Mod0Collisions.lean}, \leanpath{Mod0Potential.lean}, and \leanpath{UnconditionalMod3InfBeyond65.lean}:
+\begin{enumerate}
+  \item \textbf{Cycle decomposition and $M_0$ periodicity} (\leanpath{Mod0Collisions.lean}). On $s = 3k + 2$ ($p = (k+1)(2k+1)$, $b = p - 1$, $a = b - 1$, $\mathrm{lo} = p - k - 1$, $c = \mathrm{lo} - 2$), we prove the exact $(k+1)$- and $(2k+1)$-cycle decomposition of \lean{gPerm s}, derive the closed form \lean{m0Closed s} of $M_0 = f_a \circ f_c$, establish $x < \text{\normalfont\small\texttt{m0Closed}}\,s\,x$ for $1 \le x \le s - 11$, and prove $M_0^{R(k)} = \mathrm{id}$ together with the five universal Branch~0 base collision permutations \lean{P1\_0}--\lean{P5\_0} and the forbidden-pattern lemmas \leanpath{forbid_zero_p}, \leanpath{forbid_1_zero_p}, \leanpath{forbid_ac_R}, and \leanpath{forbid_ca_R} directly on \lean{IsSymChain (3*k + 3)}.
+
+  \item \textbf{Parametric $12$-state dual potential automaton} (\leanpath{Mod0Potential.lean}). A finite $12$-constructor automaton \lean{Mod0State} whose transition graph is independent of $k$ certifies \leanpath{psi_bounds}, \leanpath{step_valid}, \leanpath{step_feasible}, \leanpath{tail_feasible}, and universal \lean{ConditionsC} for all $k \ge 4$ and $3 \le R \le s^{11}$, together with the algebraic dominance identity yielding $L_{\#65} < \mathrm{LB}_{\mathrm{mod0}}$.
+
+  \item \textbf{Sandwiched capacity bridge} (\lean{SandwichedCapacity}, \lean{UnconditionalMod3InfBeyond65}). Lifts the automaton walk invariant to \leanpath{sandwichedH_mod3_0} and applies \leanpath{almanac_length_ge_boundC_sandwiched} (without modifying vendored \leanpath{LowerBounds/*.lean}) to obtain \leanpath{unconditional_mod3_0_boundC} directly from \leanpath{Almanac.IsSuperpermutation}.
+\end{enumerate}
+
+\section{Exact Comparison Against Prior Listed Bounds}
+
+Table~\ref{tab:mod0} lists exact integer and leading-order improvements of Theorem~\ref{thm:mod0} against the strongest prior listed general lower bounds on $n \equiv 0 \pmod{3}$.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$n$ & $R(k)$ & Gain vs Bucciotti~\#65 & Gain vs \#34 / \#55 & Gain vs Halfar~\#9 & Scale vs $(n-10)!$ \\
+\midrule
+15 & 20 & $+97$ & $+1{,}059$ & $+156{,}654$ & $0.81\,(n-10)!$ \\
+18 & 24 & $+62{,}383$ & $+807{,}658$ & $+1.8245 \times 10^{8}$ & $1.55\,(n-10)!$ \\
+21 & 18 & $+144{,}498{,}309$ & $+1.4408 \times 10^{9}$ & $+4.4448 \times 10^{11}$ & $3.62\,(n-10)!$ \\
+24 & 68 & $+126{,}554{,}644{,}704$ & $+4.4197 \times 10^{12}$ & $+1.9613 \times 10^{15}$ & $1.45\,(n-10)!$ \\
+27 & 35 & $+1.3886 \times 10^{15}$ & $+2.5646 \times 10^{16}$ & $+1.4236 \times 10^{19}$ & $3.90\,(n-10)!$ \\
+30 & 104 & $+4.1638 \times 10^{18}$ & $+2.2038 \times 10^{20}$ & $+1.5846 \times 10^{23}$ & $1.71\,(n-10)!$ \\
+57 & 80 & $+2.0353 \times 10^{60}$ & $+8.3418 \times 10^{61}$ & $+2.2518 \times 10^{65}$ & $7.87\,(n-10)!$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact improvements of Theorem~\ref{thm:mod0} over Bucciotti~\#65 (\lean{L-0044}), Pantone~\#34 / Jung~\#55, and Halfar~\#9 on $n \equiv 0 \pmod{3}$. At $n = 15$, Theorem~\ref{thm:mod0} gives $1{,}401{,}154{,}861{,}013$ vs \#65's $1{,}401{,}154{,}860{,}916$; at $n = 18$, $6{,}779{,}149{,}503{,}715{,}131$ vs \#65's $6{,}779{,}149{,}503{,}652{,}748$.}
+\label{tab:mod0}
+\end{table}
+
+\section{Formal Verification, Attribution, and AI Disclosure}
+
+\begin{itemize}
+  \item \textbf{Toolchain \& Kernel Axioms.} Verified with \leanpath{leanprover/lean4:v4.35.0} and \lean{mathlib4} pinned to commit \leanpath{56a005855ea17e0b0958f73ec801ae140b0a1679}. The exported theorem \leanpath{AlmanacSubmission.unconditional_mod3_0_boundC} depends only on $\{\text{\normalfont\small\texttt{propext}}, \text{\normalfont\small\texttt{Classical.choice}}, \text{\normalfont\small\texttt{Quot.sound}}\}$, with zero \lean{sorry}, zero \lean{admit}, zero \lean{native\_decide}, and zero custom axioms.
+  \item \textbf{Upstream Attributions.} Builds on permissively licensed upstream Lean formalizations (see \lean{NOTICE} and \lean{SOURCES.tsv}): Jay Pantone (\leanpath{Challenge.lean}, Apache-2.0), Uku Raudvere / Zach Hunter (\leanpath{Hunter/*}, Apache-2.0), Xiaolong Liu (\leanpath{PreimageChain/*}, CC~BY~4.0), and Jakub Halfar (\leanpath{LowerBounds/*}, \leanpath{Superperm/Bridge*}, Apache-2.0).
+  \item \textbf{AI Assistance Disclosure.} The human author directed the research program, verification gates, and submission curation; the $M_0$ permutation analysis, $12$-state dual potential construction, and Lean~4 formalization were developed with extensive assistance from Gemini~4~Carbon. Mathematical soundness is independently certified by the Lean~4.35.0 kernel (and by the Almanac's dual Lean + NanoDa replay).
+\end{itemize}
+
+\end{document}
