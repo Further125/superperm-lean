@@ -1,0 +1,87 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+
+\newcommand{\lean}[1]{{\normalfont\small\texttt{#1}}}
+\newcommand{\leanpath}[1]{{\normalfont\small\nolinkurl{#1}}}
+\setlength{\emergencystretch}{3em}
+
+\title{An Unconditional Pure-Kernel Lean~4 Proof of $S(8) \ge 46{,}134$}
+\author{Further\thanks{GitHub: \href{https://github.com/Further125}{\lean{Further125}}. Repository: \href{https://github.com/Further125/superperm-lean}{\lean{https://github.com/Further125/superperm-lean}}.}}
+\date{December 31, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present an unconditional, pure-kernel Lean~4.35.0 proof of the superpermutation lower bound $S(8) \ge 46{,}134$, exported in \lean{AlmanacSolution.lean} under the canonical template \lean{Almanac.LowerBoundAt 8 46134}. This upgrades Superpermutation Almanac entry~\#39 (previously checked via \lean{native\_decide}) to full kernel verification and strictly improves the strongest previously kernel-checked $n = 8$ lower bound (\#14, $46{,}133$) by $+1$. Combining a Theorem~D sandwiched-capacity bridge, a $16$-shard Line-1 tight-zone witness tree recording all $1{,}184$ first-hitting states at $\phi \ge 48$, global $5{,}040$-bit $1$-cycle overlap certificates across $S_8$ relabelings (eliminating $p = 1$ with zero Line-2 tree and reducing $p = 0$ to $36$ triples), and a $4$-shard $B = 15$ backward refutation, the proof is checked entirely by the Lean~4.35.0 kernel with zero \lean{sorry}, zero \lean{native\_decide}, and only the standard axioms $\{\text{\normalfont\small\texttt{propext}}, \text{\normalfont\small\texttt{Classical.choice}}, \text{\normalfont\small\texttt{Quot.sound}}\}$.
+\end{abstract}
+
+\section{Main Theorem and Almanac Context}
+
+\begin{theorem}[Lean: \lean{AlmanacSubmission.lower\_eight}]
+\label{thm:n8}
+Every superpermutation $w$ on $8$ symbols satisfies $|w| \ge 46{,}134$. In \lean{AlmanacSolution.lean}:
+\[
+  \text{\normalfont\small\texttt{theorem lower\_eight : Almanac.LowerBoundAt 8 46134}}
+\]
+proved by \leanpath{Superperm.SmallN.N8Lower46134.lower_eight_46134}.
+\end{theorem}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}clccc@{}}
+\toprule
+ID & Prior Bound & $n = 8$ Value & Check Level & Comparison \\
+\midrule
+\#74 & Cesur (2026-12) & $46{,}135$ & \lean{native} & Higher on \lean{native} track \\
+\#39 & Halfar (2026-11) & $46{,}134$ & \lean{native} & Upgraded to \lean{kernel} \\
+\#14 & Halfar (prior best \lean{kernel}) & $46{,}133$ & \lean{kernel} & $+1$ over prior \lean{kernel} \\
+\#34 / \#55 & Pantone / Jung & $46{,}130$ & \lean{reviewed} & $+4$ \\
+\#9 & Halfar's general bound & $46{,}129$ & \lean{reviewed} & $+5$ \\
+\#3 & 4chan / HPV baseline & $46{,}085$ & \lean{none} & $+49$ \\
+\bottomrule
+\end{tabular}
+\caption{Position of Theorem~\ref{thm:n8} relative to prior listed lower bounds for $n = 8$ on the Superpermutation Almanac.}
+\label{tab:n8}
+\end{table}
+
+\section{Pure-Kernel Proof Architecture}
+
+All new modules live under \leanpath{Superperm/SmallN/} and connect directly to the vendored Hunter--Raudvere and PreimageChain infrastructure without modifying upstream files:
+
+\begin{enumerate}
+  \item \textbf{Theorem~D sandwiched-capacity bridge} (\leanpath{N8TheoremDBridge.lean}). Establishes the reduced-path budget inequality \leanpath{reduced_path_budget_8} and the linear Theorem~D transfer \leanpath{reduced_path_theoremD_8}. Under the Line-1 + tight-zone predicate \lean{N8SandwichedLine1Zone}, any reduced Hamiltonian path $P : \text{\normalfont\small\texttt{HPath 8}}$ with $\mathrm{wt}(P) + 8 \le 46{,}133$ must have total excess budget $p \in \{0, 1, 2\}$.
+
+  \item \textbf{Line-1 forward/backward tree and tight-zone closure} (\leanpath{N8Line1Core.lean}, \leanpath{N8Line1Data0..15.lean}, \leanpath{N8Line1Top.lean}, \leanpath{N8Line1Sound.lean}, \leanpath{N8Hit48Data0..1.lean}). Sixteen independent parallel shards prove \leanpath{n8_line1_zone_sound}: the Line-1 $(4, 9, 56)$ bound together with the tight-zone margins ($105 \le d \Rightarrow +54$, $111 \le d \Rightarrow +53$), eliminating all $p \ge 2$ via \leanpath{p2_tight_zone_contradiction_opt} as well as $p = 1, U = 1$ and $p = 0, U = 1$ Case~2, while recording all $1{,}184$ first-hitting states at $\mathrm{sc}_{20} \ge 56$ ($\phi \ge 48$) with zero extra forward nodes.
+
+  \item \textbf{Global $5{,}040$-bit $1$-cycle overlap certificates} (\leanpath{N8OverlapBs*}, \leanpath{N8OverlapCore.lean}, \leanpath{N8OverlapTrees.lean}, \leanpath{N8OverlapF54F51.lean}, \leanpath{N8OverlapF53.lean}, \leanpath{N8OverlapF48Data0..7.lean}, \leanpath{N8OverlapF48.lean}, \leanpath{N8OverlapBridge.lean}). Combined with global $1$-cycle disjointness across all chains of $P$ (\leanpath{allChainsOf_distinct_disjoint}), pure-kernel bitset sieves certify:
+  \begin{itemize}
+    \item \leanpath{no_disjoint_F54_F51}: $0$ disjoint pairs across all $40{,}320$ $S_8$ relabelings, unconditionally closing $p = 1, U = 0$ with no Line-2 search tree;
+    \item \leanpath{no_disjoint_F53_rev}: $0$ disjoint pairs across all $20{,}540$ symmetric $S_8$ classes, closing $p = 0, U = 1$ Case~1 and $p = 0, U = 0$ trimmed $[1]$ ($d = 335, \phi = 53$);
+    \item $F(48) \times F(48)^{\mathrm{rev}}$ sieve across $8$ parallel shards (\leanpath{N8OverlapF48Data0..7.lean}): reduces the full sandwiched block ($r = 768, d = 336, \phi = 48$) to exactly $36$ surviving triples.
+  \end{itemize}
+
+  \item \textbf{$36$-triple $B = 15$ backward refutation and assembly} (\leanpath{N8TriplesBwCore.lean}, \leanpath{N8TriplesBw0..3.lean}, \leanpath{N8TriplesBw.lean}, \leanpath{N8Lower46134.lean}). Four parallel shards unconditionally refute all $36$ surviving triples (\leanpath{no_sandwiched_336_48}), discharging \leanpath{refute_p0}, \leanpath{refute_p1}, and the headline theorem \leanpath{lower_eight_46134} (\lean{Almanac.LowerBoundAt 8 46134}).
+\end{enumerate}
+
+\section{Verification, Sharding, and Attribution}
+
+\begin{itemize}
+  \item \textbf{Toolchain \& Kernel Axioms.} Verified with \leanpath{leanprover/lean4:v4.35.0} and \lean{mathlib4} pinned to commit \leanpath{56a005855ea17e0b0958f73ec801ae140b0a1679}. The exported theorem \leanpath{AlmanacSubmission.lower_eight} depends only on $\{\text{\normalfont\small\texttt{propext}}, \text{\normalfont\small\texttt{Classical.choice}}, \text{\normalfont\small\texttt{Quot.sound}}\}$, with zero \lean{sorry}, zero \lean{admit}, zero \lean{native\_decide}, and zero custom axioms.
+  \item \textbf{Parallel Sharding.} Heavy \lean{decide +kernel} workloads are split into independent shards (\lean{N8Line1Data0..15}, \lean{N8OverlapBsVer0..3}, \lean{N8OverlapF48Data0..7}, \lean{N8TriplesBw0..3}) so multi-core builds parallelize cleanly within the Almanac build and judge limits.
+  \item \textbf{Upstream Attributions.} Builds on permissively licensed upstream Lean formalizations (see \lean{NOTICE} and \lean{SOURCES.tsv}): Jay Pantone (\leanpath{Challenge.lean}, Apache-2.0), Uku Raudvere / Zach Hunter (\leanpath{Hunter/*}, Apache-2.0), Xiaolong Liu (\leanpath{PreimageChain/*}, CC~BY~4.0), and Jakub Halfar (\leanpath{LowerBounds/*}, \leanpath{Superperm/Bridge*}, Apache-2.0).
+  \item \textbf{AI Assistance Disclosure.} The human author directed the research program, verification gates, and submission curation; the Theorem~D sandwiched bridge, $5{,}040$-bit $1$-cycle overlap sieve, backward refutation, and Lean~4 formalization were developed with extensive assistance from Gemini~4~Carbon. Full mathematical soundness is independently certified by the Lean~4.35.0 kernel (and by the Almanac's dual Lean + NanoDa replay).
+\end{itemize}
+
+\end{document}
