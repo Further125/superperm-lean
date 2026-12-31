@@ -1,4 +1,5 @@
 import Superperm.SmallN.N8TriplesBwCore
+import Superperm.SmallN.N8TriplesBw2
 
 set_option maxRecDepth 200000
 

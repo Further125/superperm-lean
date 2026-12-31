@@ -1,4 +1,5 @@
 import Superperm.SmallN.N8OverlapCore
+import Superperm.SmallN.N8OverlapBsVer1
 
 set_option maxRecDepth 200000
 

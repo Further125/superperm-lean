@@ -1,4 +1,5 @@
 import Superperm.SmallN.N8Line1Core
+import Superperm.SmallN.N8Line1Bw0
 
 set_option maxRecDepth 200000
 

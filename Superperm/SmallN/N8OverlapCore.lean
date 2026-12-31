@@ -1,6 +1,7 @@
 import Superperm.SmallN.N8Line1Core
 import Superperm.SmallN.N8OverlapTrees
 import Superperm.SmallN.N8OverlapBs1
+import Superperm.SmallN.N8Line1Top
 
 /-!
 # `n = 8` Core-Sieve Overlap Verifier & Soundness (`N8OverlapCore`)
